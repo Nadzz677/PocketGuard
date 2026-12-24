@@ -12,6 +12,7 @@ import { ToolsDirectory } from "./features/tools/ToolsDirectory";
 import {
   clearAllHistory,
   DEFAULT_APP_SETTINGS,
+  exitApp,
   loadHistory,
   loadSettings,
   saveSetting,
@@ -90,9 +91,18 @@ export function App() {
     return <OnboardingFlow onFinish={handleFinishOnboarding} />;
   }
 
+  const routeKey =
+    route.kind === "tab"
+      ? `tab-${route.tab}`
+      : route.kind === "tool"
+        ? `tool-${route.toolId}`
+        : route.kind === "trust"
+          ? `trust-${route.pageId}`
+          : route.kind;
+
   return (
     <div className="min-h-screen">
-      <main>
+      <main key={routeKey} className="pg-page-enter">
         {route.kind === "tab" && route.tab === "home" && (
           <HomeScreen
             onOpenTool={(toolId) => {
@@ -167,7 +177,7 @@ export function App() {
         onStay={() => setExitOpen(false)}
         onExit={() => {
           setExitOpen(false);
-          window.close();
+          void exitApp();
         }}
       />
     </div>

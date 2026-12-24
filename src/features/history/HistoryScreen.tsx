@@ -26,7 +26,7 @@ export function HistoryScreen({ entries, onClearHistory }: HistoryScreenProps) {
   });
 
   return (
-    <div className="mx-auto w-full max-w-[430px] space-y-4 px-5 pb-28 pt-5">
+    <div className="pg-safe-top pg-safe-bottom-scroll mx-auto w-full max-w-[430px] space-y-4 px-5">
       <header className="flex items-center justify-between">
         <h1 className="text-[26px] font-bold tracking-tight">History</h1>
         <button

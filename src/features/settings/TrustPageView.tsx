@@ -79,7 +79,7 @@ const TRUST_CONTENT: Record<
 export function TrustPageView({ pageId, onBack }: TrustPageViewProps) {
   const content = TRUST_CONTENT[pageId];
   return (
-    <div className="mx-auto w-full max-w-[430px] pb-28">
+    <div className="pg-safe-bottom-scroll mx-auto w-full max-w-[430px]">
       <TopBar title={content.title} onBack={onBack} />
       <div className="space-y-3 px-5 pt-2">
         <ExplainerBox text={content.explainer} />

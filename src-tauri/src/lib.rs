@@ -66,6 +66,11 @@ fn toggle_checklist_item(
     db::set_checklist_item(&conn, &id, completed).map_err(|e| e.to_string())
 }
 
+#[tauri::command]
+fn exit_app(app: tauri::AppHandle) {
+    app.exit(0);
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -88,7 +93,8 @@ pub fn run() {
             get_history,
             clear_history,
             get_checklist,
-            toggle_checklist_item
+            toggle_checklist_item,
+            exit_app
         ])
         .run(tauri::generate_context!())
         .expect("error while running PocketGuard");

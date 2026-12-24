@@ -24,6 +24,19 @@
   }
 }
 
+/* Safe area spacing with Kotlin WindowInsets + CSS env() fallback */
+.pg-safe-top {
+  padding-top: calc(var(--pg-inset-top, env(safe-area-inset-top, 0px)) + 16px);
+}
+
+.pg-safe-bottom-scroll {
+  padding-bottom: calc(var(--pg-inset-bottom, env(safe-area-inset-bottom, 0px)) + 124px);
+}
+
+.pg-safe-nav-bottom {
+  padding-bottom: calc(var(--pg-inset-bottom, env(safe-area-inset-bottom, 0px)) + 16px);
+}
+
 .pg-card {
   background-color: var(--pg-surface);
   border: 1px solid var(--pg-border);
@@ -67,12 +80,12 @@
   align-items: center;
   justify-content: center;
   padding: 0 20px;
-  transition: opacity 120ms ease, transform 120ms ease;
+  transition: opacity 140ms ease, transform 140ms ease;
 }
 
 .pg-btn-primary:active {
   opacity: 0.9;
-  transform: scale(0.99);
+  transform: scale(0.985);
 }
 
 .pg-btn-secondary {
@@ -88,10 +101,142 @@
   justify-content: center;
   padding: 0 20px;
   box-shadow: var(--pg-shadow-card);
-  transition: opacity 120ms ease, transform 120ms ease;
+  transition: opacity 140ms ease, transform 140ms ease;
 }
 
 .pg-btn-secondary:active {
   opacity: 0.9;
-  transform: scale(0.99);
+  transform: scale(0.985);
+}
+
+/* Smooth page, slide, modal, and floating orbit animations */
+@keyframes pgPageEnter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes pgSlideEnter {
+  from {
+    opacity: 0;
+    transform: translate3d(18px, 0, 0) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes pgModalFade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes pgModalPop {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes pgFloatA {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(-4deg);
+  }
+  50% {
+    transform: translate3d(0, -8px, 0) rotate(-2.5deg);
+  }
+}
+
+@keyframes pgFloatB {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(3deg);
+  }
+  50% {
+    transform: translate3d(0, -6px, 0) rotate(4.5deg);
+  }
+}
+
+@keyframes pgFloatC {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(-2deg);
+  }
+  50% {
+    transform: translate3d(0, 7px, 0) rotate(-3.5deg);
+  }
+}
+
+@keyframes pgOrbitPulse {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.7;
+  }
+  50% {
+    transform: scale(1.04);
+    opacity: 1;
+  }
+}
+
+.pg-page-enter {
+  animation: pgPageEnter 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.pg-slide-enter {
+  animation: pgSlideEnter 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.pg-modal-backdrop {
+  animation: pgModalFade 180ms ease-out both;
+}
+
+.pg-modal-card {
+  animation: pgModalPop 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.pg-float-a {
+  animation: pgFloatA 4.4s ease-in-out infinite;
+}
+
+.pg-float-b {
+  animation: pgFloatB 5.1s ease-in-out infinite;
+  animation-delay: -1.4s;
+}
+
+.pg-float-c {
+  animation: pgFloatC 4.8s ease-in-out infinite;
+  animation-delay: -2.6s;
+}
+
+.pg-orbit-ring {
+  animation: pgOrbitPulse 6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pg-page-enter,
+  .pg-slide-enter,
+  .pg-modal-backdrop,
+  .pg-modal-card,
+  .pg-float-a,
+  .pg-float-b,
+  .pg-float-c,
+  .pg-orbit-ring {
+    animation: none !important;
+  }
 }

@@ -9,7 +9,7 @@ export function QrScannerStub({ onClose }: QrScannerStubProps) {
   const [torchOn, setTorchOn] = useState(false);
 
   return (
-    <div className="fixed inset-0 z-40 flex flex-col justify-between bg-[#121C1B] px-5 pb-10 pt-6 text-white">
+    <div className="pg-safe-top pg-page-enter fixed inset-0 z-40 flex flex-col justify-between bg-[#121C1B] px-5 pb-12 text-white">
       <header className="flex items-center justify-between">
         <button
           type="button"

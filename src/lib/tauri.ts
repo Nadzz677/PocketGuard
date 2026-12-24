@@ -85,3 +85,15 @@ export async function clearAllHistory(): Promise<void> {
     // Fallback silently
   }
 }
+
+export async function exitApp(): Promise<void> {
+  if (!isTauriRuntime()) {
+    window.close();
+    return;
+  }
+  try {
+    await invoke("exit_app");
+  } catch {
+    window.close();
+  }
+}

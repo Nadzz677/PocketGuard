@@ -28,10 +28,10 @@ export function ConfirmDialog({
       role="dialog"
       aria-modal="true"
       aria-labelledby="pg-confirm-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#18201E]/45 px-5 backdrop-blur-xs"
+      className="pg-modal-backdrop fixed inset-0 z-50 flex items-center justify-center bg-[#18201E]/45 px-5 backdrop-blur-xs"
     >
       <div
-        className="w-full max-w-[350px] rounded-[28px] p-6 shadow-2xl"
+        className="pg-modal-card w-full max-w-[350px] rounded-[28px] p-6 shadow-2xl"
         style={{
           backgroundColor: "var(--pg-surface)",
           border: "1px solid var(--pg-border)",
@@ -65,7 +65,7 @@ export function ConfirmDialog({
           <button
             type="button"
             onClick={onCancel}
-            className="min-h-[50px] min-w-[92px] rounded-2xl px-4 text-[15px] font-semibold"
+            className="min-h-[50px] min-w-[92px] rounded-2xl px-4 text-[15px] font-semibold transition-transform active:scale-95"
             style={{
               backgroundColor: "var(--pg-surface)",
               border: "1px solid var(--pg-input-border)",
@@ -77,7 +77,7 @@ export function ConfirmDialog({
           <button
             type="button"
             onClick={onConfirm}
-            className="min-h-[50px] flex-1 rounded-2xl px-4 text-[15px] font-semibold text-white"
+            className="min-h-[50px] flex-1 rounded-2xl px-4 text-[15px] font-semibold text-white transition-transform active:scale-95"
             style={{
               backgroundColor: destructive ? "var(--pg-suspicious-fg)" : "var(--pg-charcoal)",
             }}

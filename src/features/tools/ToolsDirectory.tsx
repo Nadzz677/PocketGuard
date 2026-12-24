@@ -67,7 +67,7 @@ export function ToolsDirectory({ onOpenTool }: ToolsDirectoryProps) {
   };
 
   return (
-    <div className="mx-auto w-full max-w-[430px] space-y-5 px-5 pb-28 pt-5">
+    <div className="pg-safe-top pg-safe-bottom-scroll mx-auto w-full max-w-[430px] space-y-5 px-5">
       <header>
         <h1 className="text-[26px] font-bold tracking-tight">Tools</h1>
         <p className="mt-1 text-[13px]" style={{ color: "var(--pg-text-secondary)" }}>

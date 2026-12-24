@@ -1,6 +1,13 @@
-import { Check, Link2, ShieldCheck, Sparkles } from "lucide-react";
+import {
+  BadgeCheck,
+  Check,
+  EyeOff,
+  KeyRound,
+  Link2,
+  ScanLine,
+} from "lucide-react";
 import { useState } from "react";
-import { Card } from "../../components/ui";
+import { VerdictPill } from "../../components/ui";
 
 interface OnboardingFlowProps {
   onFinish: () => void;
@@ -12,28 +19,24 @@ const SLIDES = [
     title: "Welcome to PocketGuard",
     description:
       "A quiet, free helper that checks links, QR codes, files, and messages before you tap.",
-    badge: "Free forever · Works offline",
   },
   {
     id: "links",
     title: "Check before you tap",
     description:
       "Spot fake links, preview QR codes safely, check downloads, and flag scam texts.",
-    badge: "paypa1-verify.co/login · Be careful",
   },
   {
     id: "tools",
     title: "15 everyday tools",
     description:
       "Clean tracking links, watermark ID photos, hide sensitive numbers, check Android updates, and make strong passwords.",
-    badge: "15 offline-first tools included",
   },
   {
     id: "privacy",
     title: "No sneaky stuff",
     description:
       "Everything stays on your phone by default. Optional online checks stay off unless you switch them on.",
-    badge: "No ads · No tracking · No account",
   },
 ] as const;
 
@@ -43,7 +46,7 @@ export function OnboardingFlow({ onFinish }: OnboardingFlowProps) {
   const isLast = index === SLIDES.length - 1;
 
   return (
-    <div className="mx-auto flex min-h-screen w-full max-w-[430px] flex-col justify-between px-6 pb-8 pt-6">
+    <div className="pg-safe-top mx-auto flex min-h-screen w-full max-w-[430px] flex-col justify-between px-6 pb-8">
       <div className="flex justify-end">
         <button
           type="button"
@@ -55,58 +58,165 @@ export function OnboardingFlow({ onFinish }: OnboardingFlowProps) {
         </button>
       </div>
 
-      <div className="my-auto flex flex-col items-center text-center">
-        <div
-          className="mb-8 flex h-44 w-44 items-center justify-center rounded-full"
-          style={{
-            background:
-              "radial-gradient(circle, rgba(15,118,110,0.16) 0%, rgba(15,118,110,0.03) 65%, transparent 100%)",
-          }}
-        >
-          {index === 0 ? (
-            <div className="flex h-24 w-24 -rotate-3 items-center justify-center rounded-[26px] bg-[#18201E] text-white shadow-xl">
-              <span className="relative text-5xl font-bold tracking-tight">
-                P
-                <span className="absolute right-2.5 top-4 h-2.5 w-2.5 rounded-full bg-[#2DD4BF]" />
-              </span>
-            </div>
-          ) : index === 1 ? (
-            <Card className="w-56 text-left">
-              <div className="flex items-center gap-2 text-xs font-semibold text-[#0F766E]">
-                <Link2 className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-                Safe preview
+      <div key={slide.id} className="pg-slide-enter my-auto flex flex-col items-center text-center">
+        {/* Orbit stage matching FigCraft 01.1 to 01.4 */}
+        <div className="relative mb-8 flex h-[280px] w-full max-w-[330px] items-center justify-center">
+          {/* Ambient radial sage halo + concentric orbit rings */}
+          <div
+            className="pg-orbit-ring pointer-events-none absolute h-[250px] w-[250px] rounded-full"
+            style={{
+              background:
+                "radial-gradient(circle, rgba(153,246,228,0.28) 0%, rgba(204,251,241,0.10) 55%, transparent 75%)",
+            }}
+          />
+          <div
+            className="pg-orbit-ring pointer-events-none absolute h-[244px] w-[244px] rounded-full"
+            style={{ border: "1px solid rgba(15, 118, 110, 0.10)" }}
+          />
+          <div
+            className="pg-orbit-ring pointer-events-none absolute h-[182px] w-[182px] rounded-full"
+            style={{ border: "1px solid rgba(15, 118, 110, 0.14)" }}
+          />
+
+          {/* Decorative orbit dots */}
+          <span className="pointer-events-none absolute right-9 top-9 h-2 w-2 rounded-full bg-[#0F766E]/25" />
+          <span className="pointer-events-none absolute bottom-12 left-9 h-2 w-2 rounded-full bg-[#15803D]/25" />
+
+          {index === 0 && (
+            <>
+              <div className="pg-float-a flex h-[92px] w-[92px] items-center justify-center rounded-[26px] bg-[#18201E] text-white shadow-2xl">
+                <span className="relative text-[48px] font-bold leading-none tracking-tight">
+                  P
+                  <span className="absolute right-[9px] top-[15px] h-2.5 w-2.5 rounded-full bg-[#2DD4BF]" />
+                </span>
               </div>
-              <div className="mt-1.5 text-sm font-semibold">paypa1-verify.co/login</div>
-              <div className="mt-0.5 text-xs" style={{ color: "var(--pg-text-muted)" }}>
-                Uses 1 instead of l in paypal.com
+
+              <div
+                className="pg-float-b absolute left-3 top-11 inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-semibold shadow-md backdrop-blur-md"
+                style={{
+                  backgroundColor: "rgba(255,255,255,0.88)",
+                  border: "1px solid rgba(255,255,255,0.95)",
+                  color: "#18201E",
+                }}
+              >
+                <span className="h-1.5 w-1.5 rounded-full bg-[#15803D]" />
+                Free forever
               </div>
-            </Card>
-          ) : index === 2 ? (
-            <div className="pg-icon-box !h-20 !w-20 !rounded-3xl shadow-md">
-              <Sparkles className="h-9 w-9" strokeWidth={1.75} aria-hidden="true" />
-            </div>
-          ) : (
-            <Card className="w-56 space-y-2 text-left text-xs font-medium">
-              {["No ads or popups", "No tracking or analytics", "No account needed"].map((line) => (
-                <div key={line} className="flex items-center gap-2">
-                  <Check className="h-4 w-4 text-[#0F766E]" strokeWidth={2} aria-hidden="true" />
-                  <span>{line}</span>
+
+              <div
+                className="pg-float-c absolute bottom-10 right-3 inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-semibold shadow-md backdrop-blur-md"
+                style={{
+                  backgroundColor: "rgba(255,255,255,0.88)",
+                  border: "1px solid rgba(255,255,255,0.95)",
+                  color: "#18201E",
+                }}
+              >
+                <span className="h-1.5 w-1.5 rounded-full bg-[#0F766E]" />
+                Works offline
+              </div>
+            </>
+          )}
+
+          {index === 1 && (
+            <>
+              <div className="pg-float-b absolute right-4 top-6 flex h-[108px] w-[108px] flex-col items-center justify-center gap-1.5 rounded-[20px] bg-[#18201E] p-3 text-white shadow-xl">
+                <ScanLine className="h-9 w-9 text-[#2DD4BF]" strokeWidth={1.75} />
+                <span className="text-[10px] font-medium text-white/85">Safe QR preview</span>
+              </div>
+
+              <div
+                className="pg-float-a relative z-10 mt-10 w-[264px] rounded-[22px] p-4 text-left shadow-xl backdrop-blur-md"
+                style={{
+                  backgroundColor: "rgba(255,255,255,0.94)",
+                  border: "1px solid rgba(255,255,255,0.98)",
+                  color: "#18201E",
+                }}
+              >
+                <div className="flex items-center gap-2.5">
+                  <span className="pg-icon-box !h-9 !w-9">
+                    <Link2 className="h-4 w-4" strokeWidth={1.75} />
+                  </span>
+                  <div className="min-w-0">
+                    <div className="truncate text-[13.5px] font-semibold">
+                      paypa1-verify.co/login
+                    </div>
+                    <div className="text-[11px] text-[#5B6B64]">
+                      Uses 1 instead of l in paypal.com
+                    </div>
+                  </div>
+                </div>
+                <div className="mt-2.5 text-[11px] text-[#6B7875]">
+                  3 tracking tags stripped before opening
+                </div>
+              </div>
+
+              <div className="pg-float-c absolute bottom-7 right-6 z-20">
+                <VerdictPill status="careful" />
+              </div>
+            </>
+          )}
+
+          {index === 2 && (
+            <div className="grid grid-cols-2 gap-3 px-2">
+              {[
+                { label: "Link cleaner", icon: Link2, cls: "pg-float-a" },
+                { label: "ID watermark", icon: BadgeCheck, cls: "pg-float-b mt-3" },
+                { label: "Redact text", icon: EyeOff, cls: "pg-float-c -mt-1" },
+                { label: "Passwords", icon: KeyRound, cls: "pg-float-a mt-2" },
+              ].map(({ label, icon: Icon, cls }) => (
+                <div
+                  key={label}
+                  className={`${cls} flex w-[134px] flex-col items-start gap-2.5 rounded-[20px] p-3.5 text-left shadow-lg backdrop-blur-md`}
+                  style={{
+                    backgroundColor: "rgba(255,255,255,0.93)",
+                    border: "1px solid rgba(255,255,255,0.98)",
+                    color: "#18201E",
+                  }}
+                >
+                  <span className="pg-icon-box !h-9 !w-9">
+                    <Icon className="h-4 w-4" strokeWidth={1.75} />
+                  </span>
+                  <span className="text-[13px] font-semibold">{label}</span>
                 </div>
               ))}
-            </Card>
+            </div>
+          )}
+
+          {index === 3 && (
+            <>
+              <div
+                className="pg-float-b absolute right-6 top-9 z-10 rounded-full px-3.5 py-1.5 text-[11.5px] font-semibold text-[#0F766E] shadow-sm backdrop-blur-md"
+                style={{
+                  backgroundColor: "rgba(230,242,240,0.9)",
+                  border: "1px solid rgba(255,255,255,0.95)",
+                }}
+              >
+                Local first
+              </div>
+
+              <div
+                className="pg-float-a w-[262px] divide-y divide-[#EEF2EF] rounded-[24px] px-4 py-2 text-left shadow-xl backdrop-blur-md"
+                style={{
+                  backgroundColor: "rgba(255,255,255,0.94)",
+                  border: "1px solid rgba(255,255,255,0.98)",
+                  color: "#18201E",
+                }}
+              >
+                {[
+                  "No ads or popups",
+                  "No tracking or analytics",
+                  "No account needed",
+                  "No hidden uploads",
+                ].map((line) => (
+                  <div key={line} className="flex items-center gap-2.5 py-2.5 text-[13px] font-semibold">
+                    <Check className="h-4 w-4 text-[#0F766E]" strokeWidth={2.2} />
+                    <span>{line}</span>
+                  </div>
+                ))}
+              </div>
+            </>
           )}
         </div>
-
-        <span
-          className="mb-3 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold"
-          style={{
-            backgroundColor: "var(--pg-accent-soft)",
-            color: "var(--pg-accent)",
-          }}
-        >
-          <ShieldCheck className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-          {slide.badge}
-        </span>
 
         <h1 className="text-[26px] font-bold tracking-tight">{slide.title}</h1>
         <p
@@ -117,12 +227,15 @@ export function OnboardingFlow({ onFinish }: OnboardingFlowProps) {
         </p>
       </div>
 
-      <div className="space-y-5">
+      <div className="space-y-5 pb-2">
         <div className="flex justify-center gap-2" aria-label="Onboarding progress">
           {SLIDES.map((item, idx) => (
-            <span
+            <button
               key={item.id}
-              className="h-1.5 rounded-full transition-all"
+              type="button"
+              aria-label={`Go to slide ${idx + 1}`}
+              onClick={() => setIndex(idx)}
+              className="h-1.5 rounded-full transition-all duration-200"
               style={{
                 width: idx === index ? "22px" : "6px",
                 backgroundColor: idx === index ? "var(--pg-charcoal)" : "var(--pg-input-border)",
