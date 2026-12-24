@@ -1,0 +1,97 @@
+@import "tailwindcss";
+@import "./tokens.css";
+
+@layer base {
+  html,
+  body,
+  #root {
+    min-height: 100%;
+    margin: 0;
+    padding: 0;
+    background: var(--pg-canvas-gradient);
+    background-attachment: fixed;
+    color: var(--pg-text);
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button,
+  a,
+  input,
+  textarea {
+    font-family: inherit;
+  }
+}
+
+.pg-card {
+  background-color: var(--pg-surface);
+  border: 1px solid var(--pg-border);
+  border-radius: 20px;
+  box-shadow: var(--pg-shadow-card);
+}
+
+.pg-input-well {
+  background-color: var(--pg-surface-muted);
+  border: 1.25px solid var(--pg-input-border);
+  border-radius: 12px;
+}
+
+.pg-explainer {
+  background-color: var(--pg-accent-soft);
+  border: 1px solid var(--pg-accent-border);
+  border-radius: 20px;
+  color: var(--pg-accent-text);
+}
+
+.pg-icon-box {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background-color: var(--pg-accent-soft);
+  color: var(--pg-accent);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.pg-btn-primary {
+  min-height: 50px;
+  border-radius: 9999px;
+  background-color: var(--pg-charcoal);
+  color: #ffffff;
+  font-weight: 600;
+  font-size: 15px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 20px;
+  transition: opacity 120ms ease, transform 120ms ease;
+}
+
+.pg-btn-primary:active {
+  opacity: 0.9;
+  transform: scale(0.99);
+}
+
+.pg-btn-secondary {
+  min-height: 50px;
+  border-radius: 9999px;
+  background-color: var(--pg-surface);
+  border: 1px solid var(--pg-border);
+  color: var(--pg-text);
+  font-weight: 600;
+  font-size: 15px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 20px;
+  box-shadow: var(--pg-shadow-card);
+  transition: opacity 120ms ease, transform 120ms ease;
+}
+
+.pg-btn-secondary:active {
+  opacity: 0.9;
+  transform: scale(0.99);
+}
