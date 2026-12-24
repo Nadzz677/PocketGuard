@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { BottomPillNav, type NavTab } from "./components/ui";
 import { ExitConfirmDialog } from "./features/exit/ExitConfirmDialog";
 import { HistoryScreen } from "./features/history/HistoryScreen";
@@ -29,6 +29,29 @@ export function App() {
   const [previousTab, setPreviousTab] = useState<NavTab>("home");
   const [exitOpen, setExitOpen] = useState(false);
   const [enteringFromTour, setEnteringFromTour] = useState(false);
+  const scrollPositionsRef = useRef<Record<NavTab, number>>({
+    home: 0,
+    tools: 0,
+    history: 0,
+    settings: 0,
+  });
+
+  const navigateTo = (nextRoute: ScreenRoute) => {
+    if (route.kind === "tab") {
+      scrollPositionsRef.current[route.tab] = window.scrollY;
+    }
+    setRoute(nextRoute);
+  };
+
+  useLayoutEffect(() => {
+    if (typeof window === "undefined" || typeof window.scrollTo !== "function") return;
+    if (route.kind === "tab") {
+      const savedY = scrollPositionsRef.current[route.tab] ?? 0;
+      window.scrollTo(0, savedY);
+    } else {
+      window.scrollTo(0, 0);
+    }
+  }, [route]);
 
   useEffect(() => {
     let active = true;
@@ -59,7 +82,7 @@ export function App() {
     const handleBack = (event: Event) => {
       event.preventDefault();
       if (route.kind === "tool" || route.kind === "trust" || route.kind === "scan") {
-        setRoute({ kind: "tab", tab: previousTab });
+        navigateTo({ kind: "tab", tab: previousTab });
       } else {
         setExitOpen(true);
       }
@@ -118,11 +141,11 @@ export function App() {
             onOpenTool={(toolId) => {
               setEnteringFromTour(false);
               setPreviousTab("home");
-              setRoute({ kind: "tool", toolId });
+              navigateTo({ kind: "tool", toolId });
             }}
             onOpenHistory={() => {
               setEnteringFromTour(false);
-              setRoute({ kind: "tab", tab: "history" });
+              navigateTo({ kind: "tab", tab: "history" });
             }}
           />
         )}
@@ -131,7 +154,7 @@ export function App() {
           <ToolsDirectory
             onOpenTool={(toolId) => {
               setPreviousTab("tools");
-              setRoute({ kind: "tool", toolId });
+              navigateTo({ kind: "tool", toolId });
             }}
           />
         )}
@@ -145,10 +168,10 @@ export function App() {
             settings={settings}
             onUpdateSetting={handleUpdateSetting}
             onClearHistory={handleClearHistory}
-            onReplayTour={() => setRoute({ kind: "onboarding" })}
+            onReplayTour={() => navigateTo({ kind: "onboarding" })}
             onOpenTrustPage={(pageId) => {
               setPreviousTab("settings");
-              setRoute({ kind: "trust", pageId });
+              navigateTo({ kind: "trust", pageId });
             }}
           />
         )}
@@ -156,20 +179,20 @@ export function App() {
         {route.kind === "tool" && (
           <ToolPlaceholderView
             toolId={route.toolId}
-            onBack={() => setRoute({ kind: "tab", tab: previousTab })}
+            onBack={() => navigateTo({ kind: "tab", tab: previousTab })}
           />
         )}
 
         {route.kind === "trust" && (
           <TrustPageView
             pageId={route.pageId}
-            onBack={() => setRoute({ kind: "tab", tab: "settings" })}
+            onBack={() => navigateTo({ kind: "tab", tab: "settings" })}
           />
         )}
       </main>
 
       {route.kind === "scan" && (
-        <QrScannerStub onClose={() => setRoute({ kind: "tab", tab: previousTab })} />
+        <QrScannerStub onClose={() => navigateTo({ kind: "tab", tab: previousTab })} />
       )}
 
       {route.kind !== "scan" && (
@@ -178,12 +201,12 @@ export function App() {
           onSelectTab={(tab) => {
             setEnteringFromTour(false);
             setPreviousTab(tab);
-            setRoute({ kind: "tab", tab });
+            navigateTo({ kind: "tab", tab });
           }}
           onScan={() => {
             setEnteringFromTour(false);
             setPreviousTab(activeNavTab);
-            setRoute({ kind: "scan" });
+            navigateTo({ kind: "scan" });
           }}
         />
       )}
