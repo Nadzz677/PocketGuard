@@ -81,6 +81,10 @@ export function App() {
   useEffect(() => {
     const handleBack = (event: Event) => {
       event.preventDefault();
+      if (route.kind === "onboarding") {
+        // Ignore edge-back during onboarding so it never queues a stale exit dialog
+        return;
+      }
       if (route.kind === "tool" || route.kind === "trust" || route.kind === "scan") {
         navigateTo({ kind: "tab", tab: previousTab });
       } else {
@@ -97,6 +101,7 @@ export function App() {
   };
 
   const handleFinishOnboarding = () => {
+    setExitOpen(false);
     handleUpdateSetting("onboarding_completed", true);
     setEnteringFromTour(true);
     setRoute({ kind: "tab", tab: "home" });

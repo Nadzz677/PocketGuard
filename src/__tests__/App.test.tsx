@@ -53,4 +53,17 @@ describe("PocketGuard App Shell", () => {
     await user.click(screen.getByRole("button", { name: "Stay" }));
     expect(screen.queryByText("Leave PocketGuard?")).not.toBeInTheDocument();
   });
+
+  it("does not queue Leave PocketGuard? when back gesture fires during Welcome Tour", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    act(() => {
+      window.dispatchEvent(new Event("pocketguard:back"));
+    });
+
+    await user.click(screen.getByRole("button", { name: "Skip" }));
+    await screen.findByText("No recent checks yet");
+    expect(screen.queryByText("Leave PocketGuard?")).not.toBeInTheDocument();
+  });
 });
