@@ -11,9 +11,14 @@
     background: var(--pg-canvas-gradient);
     background-attachment: fixed;
     color: var(--pg-text);
+    overscroll-behavior: none;
+    overscroll-behavior-y: none;
     font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     -webkit-font-smoothing: antialiased;
     -webkit-tap-highlight-color: transparent;
+    transition:
+      background-color 260ms ease,
+      color 260ms ease;
   }
 
   button,
@@ -22,6 +27,25 @@
   textarea {
     font-family: inherit;
   }
+}
+
+/* Force light variables on Welcome Tour even when app is in Dark theme */
+.pg-force-light {
+  --pg-canvas: #f2f4f3;
+  --pg-canvas-gradient: linear-gradient(155deg, #e8f2ef 0%, #f4f7f5 45%, #edf3f1 100%);
+  --pg-surface: #ffffff;
+  --pg-surface-muted: #f3f7f5;
+  --pg-border: #e5ebe7;
+  --pg-input-border: #c7d3cc;
+  --pg-text: #18201e;
+  --pg-text-secondary: #5b6b64;
+  --pg-text-muted: #6b7875;
+  --pg-charcoal: #18201e;
+  --pg-accent: #0f766e;
+  --pg-accent-soft: #e6f2f0;
+  --pg-accent-border: #cee2de;
+  background: var(--pg-canvas-gradient);
+  color: var(--pg-text);
 }
 
 /* Safe area spacing with Kotlin WindowInsets + CSS env() fallback */
@@ -42,12 +66,22 @@
   border: 1px solid var(--pg-border);
   border-radius: 20px;
   box-shadow: var(--pg-shadow-card);
+  transition:
+    background-color 260ms ease,
+    border-color 260ms ease,
+    color 260ms ease,
+    box-shadow 260ms ease,
+    transform 140ms ease;
 }
 
 .pg-input-well {
   background-color: var(--pg-surface-muted);
   border: 1.25px solid var(--pg-input-border);
   border-radius: 12px;
+  transition:
+    background-color 260ms ease,
+    border-color 260ms ease,
+    color 260ms ease;
 }
 
 .pg-explainer {
@@ -55,6 +89,10 @@
   border: 1px solid var(--pg-accent-border);
   border-radius: 20px;
   color: var(--pg-accent-text);
+  transition:
+    background-color 260ms ease,
+    border-color 260ms ease,
+    color 260ms ease;
 }
 
 .pg-icon-box {
@@ -67,6 +105,9 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
+  transition:
+    background-color 260ms ease,
+    color 260ms ease;
 }
 
 .pg-btn-primary {
@@ -80,7 +121,10 @@
   align-items: center;
   justify-content: center;
   padding: 0 20px;
-  transition: opacity 140ms ease, transform 140ms ease;
+  transition:
+    opacity 140ms ease,
+    transform 140ms ease,
+    background-color 260ms ease;
 }
 
 .pg-btn-primary:active {
@@ -101,7 +145,12 @@
   justify-content: center;
   padding: 0 20px;
   box-shadow: var(--pg-shadow-card);
-  transition: opacity 140ms ease, transform 140ms ease;
+  transition:
+    opacity 140ms ease,
+    transform 140ms ease,
+    background-color 260ms ease,
+    border-color 260ms ease,
+    color 260ms ease;
 }
 
 .pg-btn-secondary:active {
@@ -109,7 +158,7 @@
   transform: scale(0.985);
 }
 
-/* Smooth page, slide, modal, and floating orbit animations */
+/* Smooth page, slide, zoom-out, modal, and floating orbit animations */
 @keyframes pgPageEnter {
   from {
     opacity: 0;
@@ -121,14 +170,58 @@
   }
 }
 
-@keyframes pgSlideEnter {
+@keyframes pgHomeFromTour {
   from {
     opacity: 0;
-    transform: translate3d(18px, 0, 0) scale(0.98);
+    transform: scale(1.05);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes pgTourZoomOut {
+  from {
+    opacity: 1;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+}
+
+@keyframes pgSlideForward {
+  from {
+    opacity: 0;
+    transform: translate3d(26px, 0, 0) scale(0.98);
   }
   to {
     opacity: 1;
     transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes pgSlideBack {
+  from {
+    opacity: 0;
+    transform: translate3d(-26px, 0, 0) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes pgNavLabelIn {
+  from {
+    opacity: 0;
+    transform: translate3d(-4px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
   }
 }
 
@@ -198,8 +291,24 @@
   animation: pgPageEnter 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-.pg-slide-enter {
-  animation: pgSlideEnter 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+.pg-home-zoom-in {
+  animation: pgHomeFromTour 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.pg-tour-zoom-out {
+  animation: pgTourZoomOut 260ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+.pg-slide-forward {
+  animation: pgSlideForward 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.pg-slide-back {
+  animation: pgSlideBack 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.pg-nav-label {
+  animation: pgNavLabelIn 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .pg-modal-backdrop {
@@ -229,8 +338,19 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  html,
+  body,
+  #root,
+  .pg-card,
+  .pg-input-well,
+  .pg-explainer,
+  .pg-icon-box,
   .pg-page-enter,
-  .pg-slide-enter,
+  .pg-home-zoom-in,
+  .pg-tour-zoom-out,
+  .pg-slide-forward,
+  .pg-slide-back,
+  .pg-nav-label,
   .pg-modal-backdrop,
   .pg-modal-card,
   .pg-float-a,
@@ -238,5 +358,6 @@
   .pg-float-c,
   .pg-orbit-ring {
     animation: none !important;
+    transition: none !important;
   }
 }

@@ -28,6 +28,7 @@ export function App() {
   const [route, setRoute] = useState<ScreenRoute>({ kind: "onboarding" });
   const [previousTab, setPreviousTab] = useState<NavTab>("home");
   const [exitOpen, setExitOpen] = useState(false);
+  const [enteringFromTour, setEnteringFromTour] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -47,8 +48,12 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    applyTheme(settings.theme);
-  }, [settings.theme]);
+    if (route.kind === "onboarding") {
+      applyTheme("light");
+    } else {
+      applyTheme(settings.theme);
+    }
+  }, [settings.theme, route.kind]);
 
   useEffect(() => {
     const handleBack = (event: Event) => {
@@ -70,6 +75,7 @@ export function App() {
 
   const handleFinishOnboarding = () => {
     handleUpdateSetting("onboarding_completed", true);
+    setEnteringFromTour(true);
     setRoute({ kind: "tab", tab: "home" });
   };
 
@@ -102,14 +108,22 @@ export function App() {
 
   return (
     <div className="min-h-screen">
-      <main key={routeKey} className="pg-page-enter">
+      <main
+        key={routeKey}
+        className={enteringFromTour && routeKey === "tab-home" ? "pg-home-zoom-in" : "pg-page-enter"}
+      >
         {route.kind === "tab" && route.tab === "home" && (
           <HomeScreen
+            history={history}
             onOpenTool={(toolId) => {
+              setEnteringFromTour(false);
               setPreviousTab("home");
               setRoute({ kind: "tool", toolId });
             }}
-            onOpenHistory={() => setRoute({ kind: "tab", tab: "history" })}
+            onOpenHistory={() => {
+              setEnteringFromTour(false);
+              setRoute({ kind: "tab", tab: "history" });
+            }}
           />
         )}
 
@@ -162,10 +176,12 @@ export function App() {
         <BottomPillNav
           activeTab={activeNavTab}
           onSelectTab={(tab) => {
+            setEnteringFromTour(false);
             setPreviousTab(tab);
             setRoute({ kind: "tab", tab });
           }}
           onScan={() => {
+            setEnteringFromTour(false);
             setPreviousTab(activeNavTab);
             setRoute({ kind: "scan" });
           }}

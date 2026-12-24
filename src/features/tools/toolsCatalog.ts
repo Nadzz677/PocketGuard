@@ -25,6 +25,7 @@ export interface ToolDefinition {
   section: Exclude<ToolCategory, "all">;
   sectionTitle: string;
   icon: LucideIcon;
+  accent: string;
   optionalOnline?: boolean;
   needsInput?: boolean;
   inputPlaceholder?: string;
@@ -39,6 +40,7 @@ export const TOOLS_CATALOG: ToolDefinition[] = [
     section: "links",
     sectionTitle: "Links & messages",
     icon: Link2,
+    accent: "#0F766E",
     needsInput: true,
     inputPlaceholder: "Paste a link with tracking tags...",
     explainer:
@@ -51,6 +53,7 @@ export const TOOLS_CATALOG: ToolDefinition[] = [
     section: "links",
     sectionTitle: "Links & messages",
     icon: MailSearch,
+    accent: "#4338CA",
     needsInput: true,
     inputPlaceholder: "Paste raw email headers here...",
     explainer:
@@ -63,6 +66,7 @@ export const TOOLS_CATALOG: ToolDefinition[] = [
     section: "links",
     sectionTitle: "Links & messages",
     icon: ScanEye,
+    accent: "#B45309",
     needsInput: true,
     inputPlaceholder: "Enter or paste a web address...",
     explainer:
@@ -75,6 +79,7 @@ export const TOOLS_CATALOG: ToolDefinition[] = [
     section: "files",
     sectionTitle: "Files & privacy",
     icon: BadgeCheck,
+    accent: "#15803D",
     explainer:
       "Sending a photo of your ID can be risky if someone reuses it. Adding light text across it shows who it was meant for and keeps it safe.",
   },
@@ -85,6 +90,7 @@ export const TOOLS_CATALOG: ToolDefinition[] = [
     section: "files",
     sectionTitle: "Files & privacy",
     icon: EyeOff,
+    accent: "#6D28D9",
     needsInput: true,
     inputPlaceholder: "Paste text containing IC, phone, or card numbers...",
     explainer:
@@ -97,6 +103,7 @@ export const TOOLS_CATALOG: ToolDefinition[] = [
     section: "files",
     sectionTitle: "Files & privacy",
     icon: FileSearch,
+    accent: "#0369A1",
     needsInput: true,
     inputPlaceholder: "Paste terms or privacy policy text...",
     explainer:
@@ -109,6 +116,7 @@ export const TOOLS_CATALOG: ToolDefinition[] = [
     section: "files",
     sectionTitle: "Files & privacy",
     icon: FileCheck2,
+    accent: "#0F766E",
     needsInput: true,
     inputPlaceholder: "Paste expected SHA-256 code...",
     explainer:
@@ -121,6 +129,7 @@ export const TOOLS_CATALOG: ToolDefinition[] = [
     section: "files",
     sectionTitle: "Files & privacy",
     icon: ClipboardX,
+    accent: "#BE123C",
     explainer:
       "Passwords and one-time codes stay in your phone's clipboard after you copy them. This wipes it clean so other apps cannot read them.",
   },
@@ -131,6 +140,7 @@ export const TOOLS_CATALOG: ToolDefinition[] = [
     section: "phone",
     sectionTitle: "Phone & accounts",
     icon: ShieldCheck,
+    accent: "#1D4ED8",
     explainer:
       "Some apps ask for access they do not really need, like a flashlight wanting your location. This lists who can see what so you can turn off extras.",
   },
@@ -141,6 +151,7 @@ export const TOOLS_CATALOG: ToolDefinition[] = [
     section: "phone",
     sectionTitle: "Phone & accounts",
     icon: KeyRound,
+    accent: "#15803D",
     explainer:
       "Reusing the same password puts all your accounts at risk if one leaks. This creates a fresh, hard-to-guess password right on your phone.",
   },
@@ -151,6 +162,7 @@ export const TOOLS_CATALOG: ToolDefinition[] = [
     section: "phone",
     sectionTitle: "Phone & accounts",
     icon: ShieldAlert,
+    accent: "#B45309",
     optionalOnline: true,
     explainer:
       "Checks if a password ever appeared in public data leaks. It stays off unless you switch it on, and your full password never leaves your phone.",
@@ -162,6 +174,7 @@ export const TOOLS_CATALOG: ToolDefinition[] = [
     section: "phone",
     sectionTitle: "Phone & accounts",
     icon: GlobeLock,
+    accent: "#0E7490",
     explainer:
       "DNS is your phone's address book for the web. Switching to a safe one blocks known scam and phishing sites automatically in every app.",
   },
@@ -172,6 +185,7 @@ export const TOOLS_CATALOG: ToolDefinition[] = [
     section: "phone",
     sectionTitle: "Phone & accounts",
     icon: ListChecks,
+    accent: "#0F766E",
     explainer:
       "Five small habits that stop most account takeovers. Tick each one off as you go. Your progress stays on this phone.",
   },
@@ -182,6 +196,7 @@ export const TOOLS_CATALOG: ToolDefinition[] = [
     section: "phone",
     sectionTitle: "Phone & accounts",
     icon: LifeBuoy,
+    accent: "#B91C1C",
     explainer:
       "Pick what happened below and follow the steps in order. Stay calm, move fast, and lock down your main accounts first.",
   },
@@ -192,6 +207,7 @@ export const TOOLS_CATALOG: ToolDefinition[] = [
     section: "phone",
     sectionTitle: "Phone & accounts",
     icon: Smartphone,
+    accent: "#3730A3",
     explainer:
       "Android and security updates fix holes scammers use to break in. This checks if your OS version, security patch, and Google Play services look current.",
   },

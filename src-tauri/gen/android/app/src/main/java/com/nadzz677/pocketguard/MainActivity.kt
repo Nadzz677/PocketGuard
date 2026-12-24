@@ -1,6 +1,7 @@
 package com.nadzz677.pocketguard
 
 import android.os.Bundle
+import android.view.View
 import android.webkit.WebView
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.enableEdgeToEdge
@@ -49,6 +50,7 @@ class MainActivity : TauriActivity() {
   override fun onWebViewCreate(webView: WebView) {
     super.onWebViewCreate(webView)
     activeWebView = webView
+    webView.overScrollMode = View.OVER_SCROLL_NEVER
     webView.postDelayed({ pushSafeAreaInsets() }, 250)
     webView.postDelayed({ pushSafeAreaInsets() }, 900)
   }

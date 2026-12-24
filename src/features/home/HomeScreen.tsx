@@ -4,38 +4,37 @@ import {
   Link2,
   MessageSquareWarning,
   Search,
-  Shield,
   Wifi,
 } from "lucide-react";
 import { Card, VerdictPill } from "../../components/ui";
+import type { HistoryEntry } from "../../lib/tauri";
 import type { ToolId } from "../../types/navigation";
 
 interface HomeScreenProps {
+  history: HistoryEntry[];
   onOpenTool: (toolId: ToolId) => void;
   onOpenHistory: () => void;
 }
 
-const CORE_TILES: Array<{ id: ToolId; label: string; icon: typeof Link2 }> = [
-  { id: "link-cleaner", label: "Check link", icon: Link2 },
-  { id: "file-inspector", label: "File & photo", icon: FileImage },
-  { id: "message-scam", label: "Message scam", icon: MessageSquareWarning },
-  { id: "wifi-checkup", label: "Wi-Fi check", icon: Wifi },
+const CORE_TILES: Array<{
+  id: ToolId;
+  label: string;
+  icon: typeof Link2;
+  accent: string;
+}> = [
+  { id: "link-cleaner", label: "Check link", icon: Link2, accent: "#0F766E" },
+  { id: "file-inspector", label: "File & photo", icon: FileImage, accent: "#0369A1" },
+  { id: "message-scam", label: "Message scam", icon: MessageSquareWarning, accent: "#B45309" },
+  { id: "wifi-checkup", label: "Wi-Fi check", icon: Wifi, accent: "#15803D" },
 ];
 
-export function HomeScreen({ onOpenTool, onOpenHistory }: HomeScreenProps) {
+export function HomeScreen({ history, onOpenTool, onOpenHistory }: HomeScreenProps) {
+  const recent = history.slice(0, 3);
+
   return (
     <div className="pg-safe-top pg-safe-bottom-scroll mx-auto w-full max-w-[430px] space-y-4 px-5">
-      <header className="flex items-center justify-between">
-        <div>
-          <h1 className="text-[24px] font-bold tracking-tight">PocketGuard</h1>
-          <div className="mt-0.5 flex items-center gap-1.5 text-xs font-medium text-[#0F766E]">
-            <span className="h-1.5 w-1.5 rounded-full bg-[#0F766E]" aria-hidden="true" />
-            Offline check ready
-          </div>
-        </div>
-        <div className="pg-card flex h-11 w-11 items-center justify-center rounded-full">
-          <Shield className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
-        </div>
+      <header>
+        <h1 className="text-[26px] font-bold tracking-tight">PocketGuard</h1>
       </header>
 
       <button
@@ -49,14 +48,20 @@ export function HomeScreen({ onOpenTool, onOpenHistory }: HomeScreenProps) {
       </button>
 
       <section className="grid grid-cols-2 gap-3" aria-label="Core checks">
-        {CORE_TILES.map(({ id, label, icon: Icon }) => (
+        {CORE_TILES.map(({ id, label, icon: Icon, accent }) => (
           <button
             key={id}
             type="button"
             onClick={() => onOpenTool(id)}
             className="pg-card flex min-h-[104px] flex-col items-start justify-between p-4 text-left transition-transform active:scale-[0.98]"
           >
-            <span className="pg-icon-box">
+            <span
+              className="pg-icon-box"
+              style={{
+                color: accent,
+                backgroundColor: `color-mix(in srgb, ${accent} 13%, transparent)`,
+              }}
+            >
               <Icon className="h-6 w-6" strokeWidth={1.75} aria-hidden="true" />
             </span>
             <span className="text-[15px] font-semibold">{label}</span>
@@ -102,25 +107,26 @@ export function HomeScreen({ onOpenTool, onOpenHistory }: HomeScreenProps) {
           </button>
         </div>
 
-        <Card padding="sm" className="flex items-center justify-between gap-3">
-          <div className="min-w-0">
-            <div className="truncate text-sm font-semibold">paypa1-verify.co/login</div>
-            <div className="text-xs" style={{ color: "var(--pg-text-muted)" }}>
-              Link, sample preview
-            </div>
-          </div>
-          <VerdictPill status="careful" />
-        </Card>
-
-        <Card padding="sm" className="flex items-center justify-between gap-3">
-          <div className="min-w-0">
-            <div className="truncate text-sm font-semibold">IMG_2048.jpg</div>
-            <div className="text-xs" style={{ color: "var(--pg-text-muted)" }}>
-              Photo cleaned, sample preview
-            </div>
-          </div>
-          <VerdictPill status="safe" />
-        </Card>
+        {recent.length === 0 ? (
+          <Card className="py-7 text-center">
+            <p className="text-sm font-semibold">No recent checks yet</p>
+            <p className="mt-1 text-xs" style={{ color: "var(--pg-text-muted)" }}>
+              Paste a link, scan a QR code, or inspect a file to start.
+            </p>
+          </Card>
+        ) : (
+          recent.map((item) => (
+            <Card key={item.id} padding="sm" className="flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <div className="truncate text-sm font-semibold">{item.title}</div>
+                <div className="truncate text-xs" style={{ color: "var(--pg-text-muted)" }}>
+                  {item.summary}
+                </div>
+              </div>
+              <VerdictPill status={item.verdict} />
+            </Card>
+          ))
+        )}
       </section>
     </div>
   );

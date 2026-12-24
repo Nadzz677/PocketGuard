@@ -11,7 +11,7 @@ describe("PocketGuard App Shell", () => {
     expect(screen.getByText("Welcome to PocketGuard")).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Skip" }));
-    expect(screen.getByText("Offline check ready")).toBeInTheDocument();
+    expect(await screen.findByText("No recent checks yet")).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Tools" }));
     expect(
@@ -43,6 +43,8 @@ describe("PocketGuard App Shell", () => {
     render(<App />);
 
     await user.click(screen.getByRole("button", { name: "Skip" }));
+    await screen.findByText("No recent checks yet");
+
     act(() => {
       window.dispatchEvent(new Event("pocketguard:back"));
     });

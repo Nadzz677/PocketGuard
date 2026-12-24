@@ -6,7 +6,7 @@ import {
   Link2,
   ScanLine,
 } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { VerdictPill } from "../../components/ui";
 
 interface OnboardingFlowProps {
@@ -42,15 +42,68 @@ const SLIDES = [
 
 export function OnboardingFlow({ onFinish }: OnboardingFlowProps) {
   const [index, setIndex] = useState(0);
+  const [direction, setDirection] = useState<"forward" | "back">("forward");
+  const [exiting, setExiting] = useState(false);
+  const touchStartX = useRef<number | null>(null);
+
   const slide = SLIDES[index];
   const isLast = index === SLIDES.length - 1;
 
+  const goToSlide = (target: number) => {
+    if (target < 0 || target >= SLIDES.length || target === index) return;
+    setDirection(target > index ? "forward" : "back");
+    setIndex(target);
+  };
+
+  const triggerExit = () => {
+    if (exiting) return;
+    setExiting(true);
+    window.setTimeout(() => {
+      onFinish();
+    }, 240);
+  };
+
+  const handleTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
+    touchStartX.current = e.touches[0]?.clientX ?? null;
+  };
+
+  const handleTouchEnd = (e: React.TouchEvent<HTMLDivElement>) => {
+    if (touchStartX.current === null) return;
+    const endX = e.changedTouches[0]?.clientX ?? touchStartX.current;
+    const delta = endX - touchStartX.current;
+    touchStartX.current = null;
+    if (Math.abs(delta) < 40) return;
+    if (delta < 0 && index < SLIDES.length - 1) {
+      goToSlide(index + 1);
+    } else if (delta > 0 && index > 0) {
+      goToSlide(index - 1);
+    }
+  };
+
   return (
-    <div className="pg-safe-top mx-auto flex min-h-screen w-full max-w-[430px] flex-col justify-between px-6 pb-8">
-      <div className="flex justify-end">
+    <div
+      onTouchStart={handleTouchStart}
+      onTouchEnd={handleTouchEnd}
+      className={`pg-force-light pg-safe-top mx-auto flex min-h-screen w-full max-w-[430px] flex-col justify-between px-6 pb-8 ${
+        exiting ? "pg-tour-zoom-out" : ""
+      }`}
+    >
+      <div className="flex items-center justify-between">
+        {index > 0 ? (
+          <button
+            type="button"
+            onClick={() => goToSlide(index - 1)}
+            className="min-h-[44px] px-2 text-sm font-semibold"
+            style={{ color: "var(--pg-text-secondary)" }}
+          >
+            Back
+          </button>
+        ) : (
+          <span className="h-[44px]" />
+        )}
         <button
           type="button"
-          onClick={onFinish}
+          onClick={triggerExit}
           className="min-h-[44px] px-2 text-sm font-semibold"
           style={{ color: "var(--pg-text-secondary)" }}
         >
@@ -58,10 +111,13 @@ export function OnboardingFlow({ onFinish }: OnboardingFlowProps) {
         </button>
       </div>
 
-      <div key={slide.id} className="pg-slide-enter my-auto flex flex-col items-center text-center">
-        {/* Orbit stage matching FigCraft 01.1 to 01.4 */}
+      <div
+        key={slide.id}
+        className={`${
+          direction === "forward" ? "pg-slide-forward" : "pg-slide-back"
+        } my-auto flex flex-col items-center text-center`}
+      >
         <div className="relative mb-8 flex h-[280px] w-full max-w-[330px] items-center justify-center">
-          {/* Ambient radial sage halo + concentric orbit rings */}
           <div
             className="pg-orbit-ring pointer-events-none absolute h-[250px] w-[250px] rounded-full"
             style={{
@@ -78,7 +134,6 @@ export function OnboardingFlow({ onFinish }: OnboardingFlowProps) {
             style={{ border: "1px solid rgba(15, 118, 110, 0.14)" }}
           />
 
-          {/* Decorative orbit dots */}
           <span className="pointer-events-none absolute right-9 top-9 h-2 w-2 rounded-full bg-[#0F766E]/25" />
           <span className="pointer-events-none absolute bottom-12 left-9 h-2 w-2 rounded-full bg-[#15803D]/25" />
 
@@ -159,11 +214,11 @@ export function OnboardingFlow({ onFinish }: OnboardingFlowProps) {
           {index === 2 && (
             <div className="grid grid-cols-2 gap-3 px-2">
               {[
-                { label: "Link cleaner", icon: Link2, cls: "pg-float-a" },
-                { label: "ID watermark", icon: BadgeCheck, cls: "pg-float-b mt-3" },
-                { label: "Redact text", icon: EyeOff, cls: "pg-float-c -mt-1" },
-                { label: "Passwords", icon: KeyRound, cls: "pg-float-a mt-2" },
-              ].map(({ label, icon: Icon, cls }) => (
+                { label: "Link cleaner", icon: Link2, fg: "#0F766E", bg: "#E6F2F0", cls: "pg-float-a" },
+                { label: "ID watermark", icon: BadgeCheck, fg: "#15803D", bg: "#DCFCE7", cls: "pg-float-b mt-3" },
+                { label: "Redact text", icon: EyeOff, fg: "#6D28D9", bg: "#F3E8FF", cls: "pg-float-c -mt-1" },
+                { label: "Passwords", icon: KeyRound, fg: "#0369A1", bg: "#E0F2FE", cls: "pg-float-a mt-2" },
+              ].map(({ label, icon: Icon, fg, bg, cls }) => (
                 <div
                   key={label}
                   className={`${cls} flex w-[134px] flex-col items-start gap-2.5 rounded-[20px] p-3.5 text-left shadow-lg backdrop-blur-md`}
@@ -173,7 +228,10 @@ export function OnboardingFlow({ onFinish }: OnboardingFlowProps) {
                     color: "#18201E",
                   }}
                 >
-                  <span className="pg-icon-box !h-9 !w-9">
+                  <span
+                    className="inline-flex h-9 w-9 items-center justify-center rounded-xl"
+                    style={{ backgroundColor: bg, color: fg }}
+                  >
                     <Icon className="h-4 w-4" strokeWidth={1.75} />
                   </span>
                   <span className="text-[13px] font-semibold">{label}</span>
@@ -208,7 +266,10 @@ export function OnboardingFlow({ onFinish }: OnboardingFlowProps) {
                   "No account needed",
                   "No hidden uploads",
                 ].map((line) => (
-                  <div key={line} className="flex items-center gap-2.5 py-2.5 text-[13px] font-semibold">
+                  <div
+                    key={line}
+                    className="flex items-center gap-2.5 py-2.5 text-[13px] font-semibold"
+                  >
                     <Check className="h-4 w-4 text-[#0F766E]" strokeWidth={2.2} />
                     <span>{line}</span>
                   </div>
@@ -234,7 +295,7 @@ export function OnboardingFlow({ onFinish }: OnboardingFlowProps) {
               key={item.id}
               type="button"
               aria-label={`Go to slide ${idx + 1}`}
-              onClick={() => setIndex(idx)}
+              onClick={() => goToSlide(idx)}
               className="h-1.5 rounded-full transition-all duration-200"
               style={{
                 width: idx === index ? "22px" : "6px",
@@ -246,7 +307,7 @@ export function OnboardingFlow({ onFinish }: OnboardingFlowProps) {
 
         <button
           type="button"
-          onClick={() => (isLast ? onFinish() : setIndex((prev) => prev + 1))}
+          onClick={() => (isLast ? triggerExit() : goToSlide(index + 1))}
           className="pg-btn-primary w-full"
         >
           {isLast ? "Get Started" : "Next"}

@@ -35,7 +35,13 @@ export function ToolsDirectory({ onOpenTool }: ToolsDirectoryProps) {
         className="pg-card flex min-h-[68px] w-full items-center justify-between gap-3 px-4 py-3.5 text-left transition-transform active:scale-[0.99]"
       >
         <div className="flex min-w-0 items-center gap-3">
-          <span className="pg-icon-box">
+          <span
+            className="pg-icon-box"
+            style={{
+              color: tool.accent,
+              backgroundColor: `color-mix(in srgb, ${tool.accent} 13%, transparent)`,
+            }}
+          >
             <Icon className="h-6 w-6" strokeWidth={1.75} aria-hidden="true" />
           </span>
           <div className="min-w-0">

@@ -22,21 +22,22 @@ export function BottomPillNav({ activeTab, onSelectTab, onScan }: BottomPillNavP
   const renderTab = ({ id, label, icon: Icon }: { id: NavTab; label: string; icon: typeof Home }) => {
     const active = activeTab === id;
     return (
-      <button
-        key={id}
-        type="button"
-        onClick={() => onSelectTab(id)}
-        aria-label={label}
-        aria-current={active ? "page" : undefined}
-        className={`flex h-11 items-center justify-center gap-1.5 rounded-full text-[13px] font-semibold transition-all duration-200 active:scale-95 ${
-          active
-            ? "bg-white px-4 text-[#18201E] shadow-xs"
-            : "w-11 text-white/75 hover:text-white"
-        }`}
-      >
-        <Icon className="h-[18px] w-[18px] shrink-0" strokeWidth={1.85} aria-hidden="true" />
-        {active && <span>{label}</span>}
-      </button>
+      <div key={id} className="flex items-center justify-center">
+        <button
+          type="button"
+          onClick={() => onSelectTab(id)}
+          aria-label={label}
+          aria-current={active ? "page" : undefined}
+          className={`flex h-11 items-center justify-center gap-1.5 rounded-full text-[12.5px] font-semibold transition-all duration-250 ease-out active:scale-95 ${
+            active
+              ? "bg-white px-3.5 text-[#18201E] shadow-xs"
+              : "w-11 text-white/75 hover:text-white"
+          }`}
+        >
+          <Icon className="h-[18px] w-[18px] shrink-0" strokeWidth={1.85} aria-hidden="true" />
+          {active && <span className="pg-nav-label whitespace-nowrap">{label}</span>}
+        </button>
+      </div>
     );
   };
 
@@ -46,31 +47,31 @@ export function BottomPillNav({ activeTab, onSelectTab, onScan }: BottomPillNavP
       className="pg-safe-nav-bottom pointer-events-none fixed inset-x-0 bottom-0 z-30 flex justify-center px-4 pt-2"
     >
       <div
-        className="pointer-events-auto relative flex h-[66px] w-full max-w-[358px] items-center justify-between rounded-[33px] px-2.5 backdrop-blur-md"
+        className="pointer-events-auto relative grid h-[66px] w-full max-w-[358px] grid-cols-[1fr_1fr_64px_1fr_1fr] items-center rounded-[33px] px-2 backdrop-blur-md transition-colors duration-250"
         style={{
           backgroundColor: "var(--pg-charcoal-glass)",
           border: "1px solid var(--pg-charcoal-rim)",
           boxShadow: "var(--pg-shadow-nav)",
         }}
       >
-        <div className="flex items-center gap-1">{LEFT_TABS.map(renderTab)}</div>
+        {LEFT_TABS.map(renderTab)}
 
-        <button
-          type="button"
-          onClick={onScan}
-          aria-label="Scan QR code"
-          className="absolute -top-4 left-1/2 flex h-14 w-14 -translate-x-1/2 items-center justify-center rounded-full bg-[#0F766E] text-white transition-transform duration-150 active:scale-95"
-          style={{
-            border: "4px solid var(--pg-canvas)",
-            boxShadow: "0 8px 20px rgba(15, 118, 110, 0.34)",
-          }}
-        >
-          <ScanLine className="h-6 w-6" strokeWidth={1.9} aria-hidden="true" />
-        </button>
+        <div className="relative flex items-center justify-center">
+          <button
+            type="button"
+            onClick={onScan}
+            aria-label="Scan QR code"
+            className="absolute -top-9 flex h-14 w-14 items-center justify-center rounded-full bg-[#0F766E] text-white transition-transform duration-150 active:scale-95"
+            style={{
+              border: "4px solid var(--pg-canvas)",
+              boxShadow: "0 8px 20px rgba(15, 118, 110, 0.34)",
+            }}
+          >
+            <ScanLine className="h-6 w-6" strokeWidth={1.9} aria-hidden="true" />
+          </button>
+        </div>
 
-        <div className="w-12 shrink-0" aria-hidden="true" />
-
-        <div className="flex items-center gap-1">{RIGHT_TABS.map(renderTab)}</div>
+        {RIGHT_TABS.map(renderTab)}
       </div>
     </nav>
   );
