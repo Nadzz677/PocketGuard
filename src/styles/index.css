@@ -29,6 +29,13 @@
   }
 }
 
+/* Transparent WebView while Android windowed QR camera is active */
+html.pg-scanner-active,
+html.pg-scanner-active body,
+html.pg-scanner-active #root {
+  background: transparent !important;
+}
+
 /* Force light variables on Welcome Tour even when app is in Dark theme */
 .pg-force-light {
   --pg-canvas: #f2f4f3;

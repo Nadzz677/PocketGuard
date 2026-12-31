@@ -6,12 +6,14 @@ import {
   Search,
   Wifi,
 } from "lucide-react";
+import { useState } from "react";
 import { Card, VerdictPill } from "../../components/ui";
 import type { HistoryEntry } from "../../lib/tauri";
 import type { ToolId } from "../../types/navigation";
 
 interface HomeScreenProps {
   history: HistoryEntry[];
+  onQuickCheck: (value: string) => void;
   onOpenTool: (toolId: ToolId) => void;
   onOpenHistory: () => void;
 }
@@ -28,8 +30,21 @@ const CORE_TILES: Array<{
   { id: "wifi-checkup", label: "Wi-Fi check", icon: Wifi, accent: "#15803D" },
 ];
 
-export function HomeScreen({ history, onOpenTool, onOpenHistory }: HomeScreenProps) {
+export function HomeScreen({
+  history,
+  onQuickCheck,
+  onOpenTool,
+  onOpenHistory,
+}: HomeScreenProps) {
+  const [quickInput, setQuickInput] = useState("");
   const recent = history.slice(0, 3);
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!quickInput.trim()) return;
+    onQuickCheck(quickInput.trim());
+    setQuickInput("");
+  };
 
   return (
     <div className="pg-safe-top pg-safe-bottom-scroll mx-auto w-full max-w-[430px] space-y-4 px-5">
@@ -37,15 +52,33 @@ export function HomeScreen({ history, onOpenTool, onOpenHistory }: HomeScreenPro
         <h1 className="text-[26px] font-bold tracking-tight">PocketGuard</h1>
       </header>
 
-      <button
-        type="button"
-        onClick={() => onOpenTool("link-cleaner")}
-        className="pg-card flex min-h-[48px] w-full items-center gap-3 rounded-full px-4 text-left text-sm"
-        style={{ color: "var(--pg-text-muted)" }}
+      <form
+        onSubmit={handleSubmit}
+        className="pg-card flex min-h-[50px] w-full items-center gap-2.5 rounded-full pl-4 pr-2"
       >
-        <Search className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-        <span>Paste link or message to check</span>
-      </button>
+        <Search
+          className="h-4 w-4 shrink-0"
+          strokeWidth={1.75}
+          style={{ color: "var(--pg-text-muted)" }}
+          aria-hidden="true"
+        />
+        <input
+          type="text"
+          value={quickInput}
+          onChange={(e) => setQuickInput(e.target.value)}
+          placeholder="Paste link or message to check"
+          aria-label="Paste link or message to check"
+          className="w-full bg-transparent text-sm outline-none"
+        />
+        {quickInput.trim() && (
+          <button
+            type="submit"
+            className="min-h-[36px] shrink-0 rounded-full bg-[#18201E] px-3.5 text-xs font-semibold text-white"
+          >
+            Check
+          </button>
+        )}
+      </form>
 
       <section className="grid grid-cols-2 gap-3" aria-label="Core checks">
         {CORE_TILES.map(({ id, label, icon: Icon, accent }) => (

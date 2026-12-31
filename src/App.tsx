@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { BottomPillNav, type NavTab } from "./components/ui";
 import { ExitConfirmDialog } from "./features/exit/ExitConfirmDialog";
 import { HistoryScreen } from "./features/history/HistoryScreen";
@@ -7,9 +7,16 @@ import { OnboardingFlow } from "./features/onboarding/OnboardingFlow";
 import { QrScannerStub } from "./features/scan/QrScannerStub";
 import { SettingsScreen } from "./features/settings/SettingsScreen";
 import { TrustPageView } from "./features/settings/TrustPageView";
+import { EmailHeaderView } from "./features/tools/EmailHeaderView";
+import { LinkCleanerView } from "./features/tools/LinkCleanerView";
+import { LookalikeViewer } from "./features/tools/LookalikeViewer";
+import { MessageScamView } from "./features/tools/MessageScamView";
 import { ToolPlaceholderView } from "./features/tools/ToolPlaceholderView";
 import { ToolsDirectory } from "./features/tools/ToolsDirectory";
+import { VerdictSheet, type VerdictSheetData } from "./features/verdict/VerdictSheet";
 import {
+  checkLinkOffline,
+  checkMessageScamOffline,
   clearAllHistory,
   DEFAULT_APP_SETTINGS,
   exitApp,
@@ -22,6 +29,12 @@ import {
 import { applyTheme } from "./lib/theme";
 import type { ScreenRoute } from "./types/navigation";
 
+function looksLikeSingleUrl(value: string): boolean {
+  const trimmed = value.trim();
+  if (!trimmed || /\s/.test(trimmed)) return false;
+  return /^(https?:\/\/|www\.)/i.test(trimmed) || /^[a-z0-9-]+\.[a-z]{2,}/i.test(trimmed);
+}
+
 export function App() {
   const [settings, setSettings] = useState<AppSettings>(DEFAULT_APP_SETTINGS);
   const [history, setHistory] = useState<HistoryEntry[]>([]);
@@ -29,6 +42,7 @@ export function App() {
   const [previousTab, setPreviousTab] = useState<NavTab>("home");
   const [exitOpen, setExitOpen] = useState(false);
   const [enteringFromTour, setEnteringFromTour] = useState(false);
+  const [verdictData, setVerdictData] = useState<VerdictSheetData | null>(null);
   const scrollPositionsRef = useRef<Record<NavTab, number>>({
     home: 0,
     tools: 0,
@@ -36,12 +50,65 @@ export function App() {
     settings: 0,
   });
 
-  const navigateTo = (nextRoute: ScreenRoute) => {
-    if (route.kind === "tab") {
-      scrollPositionsRef.current[route.tab] = window.scrollY;
-    }
-    setRoute(nextRoute);
-  };
+  const refreshHistory = useCallback(() => {
+    void loadHistory().then((rows) => setHistory(rows));
+  }, []);
+
+  const navigateTo = useCallback(
+    (nextRoute: ScreenRoute) => {
+      if (route.kind === "tab") {
+        scrollPositionsRef.current[route.tab] = window.scrollY;
+      }
+      setRoute(nextRoute);
+    },
+    [route]
+  );
+
+  const runSmartCheck = useCallback(
+    async (rawValue: string, source: "links" | "qr" = "links") => {
+      const trimmed = rawValue.trim();
+      if (!trimmed) return;
+      try {
+        if (looksLikeSingleUrl(trimmed)) {
+          const res = await checkLinkOffline(trimmed, { saveToHistory: true, category: source });
+          refreshHistory();
+          setVerdictData({
+            verdict: res.verdict,
+            title: res.host || res.normalizedUrl,
+            subtitle:
+              res.removedParams.length > 0
+                ? `${res.removedParams.length} tracking ${res.removedParams.length === 1 ? "tag" : "tags"} removed`
+                : source === "qr"
+                  ? "QR link previewed safely"
+                  : "Offline link safety check",
+            reasons: res.reasons,
+            cleanLink: res.cleanedUrl,
+            openUrl: res.cleanedUrl,
+          });
+        } else {
+          const res = await checkMessageScamOffline(trimmed, true);
+          refreshHistory();
+          setVerdictData({
+            verdict: res.verdict,
+            title: trimmed.length > 64 ? `${trimmed.slice(0, 64)}...` : trimmed,
+            subtitle: "Offline message scam check",
+            reasons:
+              res.signals.length > 0
+                ? res.signals.map((s) => `${s.label}: ${s.detail}`)
+                : [res.summary],
+          });
+        }
+      } catch (err) {
+        setVerdictData({
+          verdict: "careful",
+          title: trimmed,
+          subtitle: "Could not inspect automatically",
+          reasons: [err instanceof Error ? err.message : String(err)],
+        });
+      }
+    },
+    [refreshHistory]
+  );
 
   useLayoutEffect(() => {
     if (typeof window === "undefined" || typeof window.scrollTo !== "function") return;
@@ -81,8 +148,11 @@ export function App() {
   useEffect(() => {
     const handleBack = (event: Event) => {
       event.preventDefault();
+      if (verdictData) {
+        setVerdictData(null);
+        return;
+      }
       if (route.kind === "onboarding") {
-        // Ignore edge-back during onboarding so it never queues a stale exit dialog
         return;
       }
       if (route.kind === "tool" || route.kind === "trust" || route.kind === "scan") {
@@ -93,7 +163,20 @@ export function App() {
     };
     window.addEventListener("pocketguard:back", handleBack);
     return () => window.removeEventListener("pocketguard:back", handleBack);
-  }, [route, previousTab]);
+  }, [route, previousTab, verdictData, navigateTo]);
+
+  useEffect(() => {
+    const handleShared = (event: Event) => {
+      const custom = event as CustomEvent<string>;
+      const sharedText = custom.detail;
+      if (typeof sharedText === "string" && sharedText.trim()) {
+        setRoute({ kind: "tab", tab: "home" });
+        void runSmartCheck(sharedText, "links");
+      }
+    };
+    window.addEventListener("pocketguard:shared-text", handleShared);
+    return () => window.removeEventListener("pocketguard:shared-text", handleShared);
+  }, [runSmartCheck]);
 
   const handleUpdateSetting = <K extends keyof AppSettings>(key: K, value: AppSettings[K]) => {
     setSettings((prev) => ({ ...prev, [key]: value }));
@@ -143,6 +226,7 @@ export function App() {
         {route.kind === "tab" && route.tab === "home" && (
           <HomeScreen
             history={history}
+            onQuickCheck={(val) => void runSmartCheck(val, "links")}
             onOpenTool={(toolId) => {
               setEnteringFromTour(false);
               setPreviousTab("home");
@@ -181,12 +265,44 @@ export function App() {
           />
         )}
 
-        {route.kind === "tool" && (
-          <ToolPlaceholderView
-            toolId={route.toolId}
+        {route.kind === "tool" && route.toolId === "link-cleaner" && (
+          <LinkCleanerView
             onBack={() => navigateTo({ kind: "tab", tab: previousTab })}
+            onHistoryUpdated={refreshHistory}
+            onShowVerdict={setVerdictData}
           />
         )}
+
+        {route.kind === "tool" && route.toolId === "email-header" && (
+          <EmailHeaderView
+            onBack={() => navigateTo({ kind: "tab", tab: previousTab })}
+            onHistoryUpdated={refreshHistory}
+          />
+        )}
+
+        {route.kind === "tool" && route.toolId === "lookalike-viewer" && (
+          <LookalikeViewer
+            onBack={() => navigateTo({ kind: "tab", tab: previousTab })}
+            onHistoryUpdated={refreshHistory}
+          />
+        )}
+
+        {route.kind === "tool" && route.toolId === "message-scam" && (
+          <MessageScamView
+            onBack={() => navigateTo({ kind: "tab", tab: previousTab })}
+            onHistoryUpdated={refreshHistory}
+          />
+        )}
+
+        {route.kind === "tool" &&
+          !["link-cleaner", "email-header", "lookalike-viewer", "message-scam"].includes(
+            route.toolId
+          ) && (
+            <ToolPlaceholderView
+              toolId={route.toolId}
+              onBack={() => navigateTo({ kind: "tab", tab: previousTab })}
+            />
+          )}
 
         {route.kind === "trust" && (
           <TrustPageView
@@ -197,7 +313,13 @@ export function App() {
       </main>
 
       {route.kind === "scan" && (
-        <QrScannerStub onClose={() => navigateTo({ kind: "tab", tab: previousTab })} />
+        <QrScannerStub
+          onClose={() => navigateTo({ kind: "tab", tab: previousTab })}
+          onScannedValue={(raw) => {
+            navigateTo({ kind: "tab", tab: previousTab });
+            void runSmartCheck(raw, "qr");
+          }}
+        />
       )}
 
       {route.kind !== "scan" && (
@@ -215,6 +337,8 @@ export function App() {
           }}
         />
       )}
+
+      <VerdictSheet data={verdictData} onClose={() => setVerdictData(null)} />
 
       <ExitConfirmDialog
         open={exitOpen}

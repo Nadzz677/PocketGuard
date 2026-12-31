@@ -2,6 +2,9 @@ pub mod db;
 pub mod modules;
 
 use db::{ChecklistItem, DbState, HistoryEntry};
+use modules::headers::{analyze_headers, HeaderCheckResult};
+use modules::links::{analyze_link, LinkCheckResult};
+use modules::messages::{analyze_message, MessageCheckResult};
 use serde::Serialize;
 use std::collections::HashMap;
 use std::sync::Mutex;
@@ -67,6 +70,64 @@ fn toggle_checklist_item(
 }
 
 #[tauri::command]
+fn check_link(
+    state: State<'_, DbState>,
+    raw_url: String,
+    save_to_history: Option<bool>,
+    category: Option<String>,
+) -> Result<LinkCheckResult, String> {
+    let result = analyze_link(&raw_url)?;
+    if save_to_history.unwrap_or(true) {
+        if let Ok(conn) = state.0.lock() {
+            let cat = category.as_deref().unwrap_or("links");
+            let summary = result
+                .reasons
+                .first()
+                .cloned()
+                .unwrap_or_else(|| "Link checked offline.".to_string());
+            let _ = db::insert_history(&conn, cat, &result.host, &summary, &result.verdict);
+        }
+    }
+    Ok(result)
+}
+
+#[tauri::command]
+fn check_email_headers(
+    state: State<'_, DbState>,
+    raw_headers: String,
+    save_to_history: Option<bool>,
+) -> Result<HeaderCheckResult, String> {
+    let result = analyze_headers(&raw_headers)?;
+    if save_to_history.unwrap_or(true) {
+        if let Ok(conn) = state.0.lock() {
+            let title = if result.from_domain.is_empty() {
+                "Email header check".to_string()
+            } else {
+                format!("Email: {}", result.from_domain)
+            };
+            let _ = db::insert_history(&conn, "messages", &title, &result.summary, &result.verdict);
+        }
+    }
+    Ok(result)
+}
+
+#[tauri::command]
+fn check_message_scam(
+    state: State<'_, DbState>,
+    raw_text: String,
+    save_to_history: Option<bool>,
+) -> Result<MessageCheckResult, String> {
+    let result = analyze_message(&raw_text)?;
+    if save_to_history.unwrap_or(true) {
+        if let Ok(conn) = state.0.lock() {
+            let preview: String = raw_text.trim().chars().take(48).collect();
+            let _ = db::insert_history(&conn, "messages", &preview, &result.summary, &result.verdict);
+        }
+    }
+    Ok(result)
+}
+
+#[tauri::command]
 fn exit_app(app: tauri::AppHandle) {
     app.exit(0);
 }
@@ -94,6 +155,9 @@ pub fn run() {
             clear_history,
             get_checklist,
             toggle_checklist_item,
+            check_link,
+            check_email_headers,
+            check_message_scam,
             exit_app
         ])
         .run(tauri::generate_context!())

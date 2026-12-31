@@ -1,4 +1,22 @@
 import { invoke } from "@tauri-apps/api/core";
+import { readText, writeText } from "@tauri-apps/plugin-clipboard-manager";
+import {
+  fallbackAnalyzeHeaders,
+  fallbackAnalyzeLink,
+  fallbackAnalyzeMessage,
+  type HeaderCheckResult,
+  type LinkCheckResult,
+  type MessageCheckResult,
+} from "./offlineChecks";
+
+export type {
+  HeaderCheckItem,
+  HeaderCheckResult,
+  LinkCheckResult,
+  LookalikeFinding,
+  MessageCheckResult,
+  MessageSignal,
+} from "./offlineChecks";
 
 export interface AppSettings {
   online_url_lookup: boolean;
@@ -96,4 +114,82 @@ export async function exitApp(): Promise<void> {
   } catch {
     window.close();
   }
+}
+
+export async function checkLinkOffline(
+  rawUrl: string,
+  options?: { saveToHistory?: boolean; category?: "links" | "qr" }
+): Promise<LinkCheckResult> {
+  if (!isTauriRuntime()) {
+    return fallbackAnalyzeLink(rawUrl);
+  }
+  return invoke<LinkCheckResult>("check_link", {
+    rawUrl,
+    saveToHistory: options?.saveToHistory ?? true,
+    category: options?.category ?? "links",
+  });
+}
+
+export async function checkEmailHeadersOffline(
+  rawHeaders: string,
+  saveToHistory = true
+): Promise<HeaderCheckResult> {
+  if (!isTauriRuntime()) {
+    return fallbackAnalyzeHeaders(rawHeaders);
+  }
+  return invoke<HeaderCheckResult>("check_email_headers", {
+    rawHeaders,
+    saveToHistory,
+  });
+}
+
+export async function checkMessageScamOffline(
+  rawText: string,
+  saveToHistory = true
+): Promise<MessageCheckResult> {
+  if (!isTauriRuntime()) {
+    return fallbackAnalyzeMessage(rawText);
+  }
+  return invoke<MessageCheckResult>("check_message_scam", {
+    rawText,
+    saveToHistory,
+  });
+}
+
+export async function copyToClipboard(text: string): Promise<boolean> {
+  if (isTauriRuntime()) {
+    try {
+      await writeText(text);
+      return true;
+    } catch {
+      // fall through
+    }
+  }
+  if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+  return false;
+}
+
+export async function readFromClipboard(): Promise<string> {
+  if (isTauriRuntime()) {
+    try {
+      return (await readText()) ?? "";
+    } catch {
+      // fall through
+    }
+  }
+  if (typeof navigator !== "undefined" && navigator.clipboard?.readText) {
+    try {
+      return await navigator.clipboard.readText();
+    } catch {
+      return "";
+    }
+  }
+  return "";
 }
