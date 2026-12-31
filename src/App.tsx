@@ -7,10 +7,16 @@ import { OnboardingFlow } from "./features/onboarding/OnboardingFlow";
 import { QrScannerStub } from "./features/scan/QrScannerStub";
 import { SettingsScreen } from "./features/settings/SettingsScreen";
 import { TrustPageView } from "./features/settings/TrustPageView";
+import { ClipboardCleanerView } from "./features/tools/ClipboardCleanerView";
 import { EmailHeaderView } from "./features/tools/EmailHeaderView";
+import { FileHashView } from "./features/tools/FileHashView";
+import { FileInspectorView } from "./features/tools/FileInspectorView";
+import { IdWatermarkView } from "./features/tools/IdWatermarkView";
 import { LinkCleanerView } from "./features/tools/LinkCleanerView";
 import { LookalikeViewer } from "./features/tools/LookalikeViewer";
 import { MessageScamView } from "./features/tools/MessageScamView";
+import { TermsScannerView } from "./features/tools/TermsScannerView";
+import { TextRedactorView } from "./features/tools/TextRedactorView";
 import { ToolPlaceholderView } from "./features/tools/ToolPlaceholderView";
 import { ToolsDirectory } from "./features/tools/ToolsDirectory";
 import { VerdictSheet, type VerdictSheetData } from "./features/verdict/VerdictSheet";
@@ -294,10 +300,57 @@ export function App() {
           />
         )}
 
+        {route.kind === "tool" && route.toolId === "file-inspector" && (
+          <FileInspectorView
+            onBack={() => navigateTo({ kind: "tab", tab: previousTab })}
+            onHistoryUpdated={refreshHistory}
+          />
+        )}
+
+        {route.kind === "tool" && route.toolId === "file-hash" && (
+          <FileHashView
+            onBack={() => navigateTo({ kind: "tab", tab: previousTab })}
+            onHistoryUpdated={refreshHistory}
+          />
+        )}
+
+        {route.kind === "tool" && route.toolId === "id-watermark" && (
+          <IdWatermarkView onBack={() => navigateTo({ kind: "tab", tab: previousTab })} />
+        )}
+
+        {route.kind === "tool" && route.toolId === "text-redactor" && (
+          <TextRedactorView onBack={() => navigateTo({ kind: "tab", tab: previousTab })} />
+        )}
+
+        {route.kind === "tool" && route.toolId === "terms-scanner" && (
+          <TermsScannerView
+            onBack={() => navigateTo({ kind: "tab", tab: previousTab })}
+            onHistoryUpdated={refreshHistory}
+          />
+        )}
+
+        {route.kind === "tool" && route.toolId === "clipboard-cleaner" && (
+          <ClipboardCleanerView
+            autoClearEnabled={settings.clipboard_auto_clear}
+            onToggleAutoClear={(val) => handleUpdateSetting("clipboard_auto_clear", val)}
+            onCheckCopiedText={(val) => void runSmartCheck(val, "links")}
+            onBack={() => navigateTo({ kind: "tab", tab: previousTab })}
+          />
+        )}
+
         {route.kind === "tool" &&
-          !["link-cleaner", "email-header", "lookalike-viewer", "message-scam"].includes(
-            route.toolId
-          ) && (
+          ![
+            "link-cleaner",
+            "email-header",
+            "lookalike-viewer",
+            "message-scam",
+            "file-inspector",
+            "file-hash",
+            "id-watermark",
+            "text-redactor",
+            "terms-scanner",
+            "clipboard-cleaner",
+          ].includes(route.toolId) && (
             <ToolPlaceholderView
               toolId={route.toolId}
               onBack={() => navigateTo({ kind: "tab", tab: previousTab })}

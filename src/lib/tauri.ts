@@ -1,5 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
-import { readText, writeText } from "@tauri-apps/plugin-clipboard-manager";
+import { clear as clearClipboardNative, readText, writeText } from "@tauri-apps/plugin-clipboard-manager";
 import {
   fallbackAnalyzeHeaders,
   fallbackAnalyzeLink,
@@ -8,6 +8,21 @@ import {
   type LinkCheckResult,
   type MessageCheckResult,
 } from "./offlineChecks";
+import {
+  base64ToBytes,
+  fallbackCleanPhotoMeta,
+  fallbackInspectFile,
+  fallbackInspectPhotoMeta,
+  fallbackRedactSensitiveText,
+  fallbackScanTermsText,
+  fallbackVerifyHash,
+  type CleanPhotoResult,
+  type FileInspectionResult,
+  type HashVerifyResult,
+  type PhotoMetadataReport,
+  type RedactionResult,
+  type TermsScanResult,
+} from "./phase3Fallback";
 
 export type {
   HeaderCheckItem,
@@ -17,6 +32,26 @@ export type {
   MessageCheckResult,
   MessageSignal,
 } from "./offlineChecks";
+
+export type {
+  CleanPhotoResult,
+  FileInspectionResult,
+  HashVerifyResult,
+  MetadataField,
+  PermissionFinding,
+  PhotoMetadataReport,
+  RedactionResult,
+  TermsFinding,
+  TermsScanResult,
+} from "./phase3Fallback";
+
+declare global {
+  interface Window {
+    PocketGuardNative?: {
+      saveFile: (fileName: string, mimeType: string, base64Data: string) => string;
+    };
+  }
+}
 
 export interface AppSettings {
   online_url_lookup: boolean;
@@ -156,6 +191,148 @@ export async function checkMessageScamOffline(
   });
 }
 
+export async function inspectFileOffline(
+  fileName: string,
+  base64Data: string,
+  saveToHistory = true
+): Promise<FileInspectionResult> {
+  if (!isTauriRuntime()) {
+    return fallbackInspectFile(fileName, base64Data);
+  }
+  return invoke<FileInspectionResult>("inspect_file", {
+    fileName,
+    base64Data,
+    saveToHistory,
+  });
+}
+
+export async function verifyFileHashOffline(
+  fileName: string,
+  base64Data: string,
+  expectedHash: string,
+  saveToHistory = true
+): Promise<HashVerifyResult> {
+  if (!isTauriRuntime()) {
+    return fallbackVerifyHash(base64Data, expectedHash);
+  }
+  return invoke<HashVerifyResult>("verify_file_hash", {
+    fileName,
+    base64Data,
+    expectedHash,
+    saveToHistory,
+  });
+}
+
+export async function inspectPhotoMetaOffline(
+  fileName: string,
+  base64Data: string
+): Promise<PhotoMetadataReport> {
+  if (!isTauriRuntime()) {
+    return fallbackInspectPhotoMeta(fileName, base64Data);
+  }
+  return invoke<PhotoMetadataReport>("inspect_photo_meta", {
+    fileName,
+    base64Data,
+  });
+}
+
+export async function cleanPhotoMetaOffline(
+  fileName: string,
+  base64Data: string,
+  options: { randomizeFilename: boolean; randomizeGps: boolean; saveToHistory?: boolean }
+): Promise<CleanPhotoResult> {
+  if (!isTauriRuntime()) {
+    return fallbackCleanPhotoMeta(
+      fileName,
+      base64Data,
+      options.randomizeFilename,
+      options.randomizeGps
+    );
+  }
+  return invoke<CleanPhotoResult>("clean_photo_meta", {
+    fileName,
+    base64Data,
+    randomizeFilename: options.randomizeFilename,
+    randomizeGps: options.randomizeGps,
+    saveToHistory: options.saveToHistory ?? true,
+  });
+}
+
+export async function redactSensitiveTextOffline(
+  rawText: string,
+  options: { hideIc: boolean; hidePhone: boolean; hideBankCard: boolean }
+): Promise<RedactionResult> {
+  if (!isTauriRuntime()) {
+    return fallbackRedactSensitiveText(rawText, options);
+  }
+  return invoke<RedactionResult>("redact_sensitive_text", {
+    rawText,
+    hideIc: options.hideIc,
+    hidePhone: options.hidePhone,
+    hideBankCard: options.hideBankCard,
+  });
+}
+
+export async function scanTermsOffline(
+  rawText: string,
+  saveToHistory = true
+): Promise<TermsScanResult> {
+  if (!isTauriRuntime()) {
+    return fallbackScanTermsText(rawText);
+  }
+  return invoke<TermsScanResult>("scan_terms_text", {
+    rawText,
+    saveToHistory,
+  });
+}
+
+export async function saveCleanFileToDevice(
+  fileName: string,
+  mimeType: string,
+  base64Data: string
+): Promise<{ ok: boolean; location: string; error?: string }> {
+  if (typeof window !== "undefined" && window.PocketGuardNative?.saveFile) {
+    try {
+      const raw = window.PocketGuardNative.saveFile(fileName, mimeType, base64Data);
+      const parsed = JSON.parse(raw) as { ok?: boolean; location?: string; error?: string };
+      return {
+        ok: Boolean(parsed.ok),
+        location: parsed.location ?? fileName,
+        error: parsed.error,
+      };
+    } catch (err) {
+      return {
+        ok: false,
+        location: fileName,
+        error: err instanceof Error ? err.message : "Could not save file.",
+      };
+    }
+  }
+
+  // Browser / desktop fallback download
+  try {
+    const bytes = base64ToBytes(base64Data);
+    const copy = new Uint8Array(bytes.byteLength);
+    copy.set(bytes);
+    const blob = new Blob([copy.buffer], { type: mimeType });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = fileName;
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    return { ok: true, location: fileName };
+  } catch (err) {
+    return {
+      ok: false,
+      location: fileName,
+      error: err instanceof Error ? err.message : "Could not save file.",
+    };
+  }
+}
+
 export async function copyToClipboard(text: string): Promise<boolean> {
   if (isTauriRuntime()) {
     try {
@@ -192,4 +369,41 @@ export async function readFromClipboard(): Promise<string> {
     }
   }
   return "";
+}
+
+export async function clearClipboard(): Promise<boolean> {
+  if (isTauriRuntime()) {
+    try {
+      await clearClipboardNative();
+      return true;
+    } catch {
+      try {
+        await writeText("");
+        return true;
+      } catch {
+        // fall through
+      }
+    }
+  }
+  if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText("");
+      return true;
+    } catch {
+      return false;
+    }
+  }
+  return false;
+}
+
+export function fileToBase64(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = typeof reader.result === "string" ? reader.result : "";
+      resolve(result);
+    };
+    reader.onerror = () => reject(new Error("Could not read selected file."));
+    reader.readAsDataURL(file);
+  });
 }

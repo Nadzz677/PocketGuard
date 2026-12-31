@@ -1,8 +1,14 @@
 package com.nadzz677.pocketguard
 
+import android.content.ContentValues
 import android.content.Intent
+import android.os.Build
 import android.os.Bundle
+import android.os.Environment
+import android.provider.MediaStore
+import android.util.Base64
 import android.view.View
+import android.webkit.JavascriptInterface
 import android.webkit.WebView
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.enableEdgeToEdge
@@ -10,6 +16,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import org.json.JSONObject
+import java.io.File
 
 class MainActivity : TauriActivity() {
   override val handleBackNavigation: Boolean = false
@@ -66,6 +73,7 @@ class MainActivity : TauriActivity() {
     super.onWebViewCreate(webView)
     activeWebView = webView
     webView.overScrollMode = View.OVER_SCROLL_NEVER
+    webView.addJavascriptInterface(PocketGuardNativeBridge(this), "PocketGuardNative")
     webView.postDelayed({
       pushSafeAreaInsets()
       dispatchPendingSharedText()
@@ -97,6 +105,62 @@ class MainActivity : TauriActivity() {
     val js = "window.dispatchEvent(new CustomEvent('pocketguard:shared-text', { detail: $escaped }));"
     wv.post {
       wv.evaluateJavascript(js, null)
+    }
+  }
+
+  private class PocketGuardNativeBridge(private val activity: MainActivity) {
+    @JavascriptInterface
+    fun saveFile(fileName: String, mimeType: String, base64Data: String): String {
+      val result = JSONObject()
+      return try {
+        val safeName = fileName
+          .replace(Regex("[^A-Za-z0-9._-]"), "_")
+          .trimStart('.')
+          .ifBlank { "pocketguard_clean.jpg" }
+        val payload = base64Data.substringAfter(",", base64Data)
+        val bytes = Base64.decode(payload, Base64.DEFAULT)
+
+        val isImage = mimeType.startsWith("image/")
+        val folder = if (isImage) "${Environment.DIRECTORY_PICTURES}/PocketGuard" else "${Environment.DIRECTORY_DOWNLOADS}/PocketGuard"
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+          val resolver = activity.contentResolver
+          val collection = if (isImage) {
+            MediaStore.Images.Media.EXTERNAL_CONTENT_URI
+          } else {
+            MediaStore.Downloads.EXTERNAL_CONTENT_URI
+          }
+          val values = ContentValues().apply {
+            put(MediaStore.MediaColumns.DISPLAY_NAME, safeName)
+            put(MediaStore.MediaColumns.MIME_TYPE, mimeType)
+            put(MediaStore.MediaColumns.RELATIVE_PATH, folder)
+            put(MediaStore.MediaColumns.IS_PENDING, 1)
+          }
+          val uri = resolver.insert(collection, values)
+            ?: throw IllegalStateException("Could not create destination file.")
+          resolver.openOutputStream(uri)?.use { stream ->
+            stream.write(bytes)
+            stream.flush()
+          } ?: throw IllegalStateException("Could not open destination stream.")
+          values.clear()
+          values.put(MediaStore.MediaColumns.IS_PENDING, 0)
+          resolver.update(uri, values, null, null)
+          result.put("ok", true)
+          result.put("location", "$folder/$safeName")
+        } else {
+          val dir = File(activity.getExternalFilesDir(Environment.DIRECTORY_PICTURES), "PocketGuard")
+          dir.mkdirs()
+          val file = File(dir, safeName)
+          file.writeBytes(bytes)
+          result.put("ok", true)
+          result.put("location", file.absolutePath)
+        }
+        result.toString()
+      } catch (e: Exception) {
+        result.put("ok", false)
+        result.put("error", e.message ?: "Failed to save file.")
+        result.toString()
+      }
     }
   }
 }
