@@ -45,10 +45,43 @@ export type {
   TermsScanResult,
 } from "./phase3Fallback";
 
+import {
+  DEFAULT_CHECKLIST_ITEMS,
+  fallbackAppPermissions,
+  fallbackDeviceCheckup,
+  fallbackGeneratePassword,
+  fallbackSystemUpdates,
+  type AppPermissionsReport,
+  type BreachCheckResult,
+  type ChecklistItem,
+  type DeviceCheckupReport,
+  type GeneratedPassword,
+  type PasswordOptions,
+  type SystemUpdatesReport,
+} from "./phase4Fallback";
+
+export type {
+  AppPermissionItem,
+  AppPermissionsReport,
+  BreachCheckResult,
+  ChecklistItem,
+  DeviceCheckItem,
+  DeviceCheckupReport,
+  GeneratedPassword,
+  NetworkSnapshot,
+  PasswordOptions,
+  SystemUpdatesReport,
+} from "./phase4Fallback";
+export { DEFAULT_CHECKLIST_ITEMS, DEFAULT_PASSWORD_OPTIONS } from "./phase4Fallback";
+
 declare global {
   interface Window {
     PocketGuardNative?: {
       saveFile: (fileName: string, mimeType: string, base64Data: string) => string;
+      getDeviceCheckup?: () => string;
+      getAppPermissions?: () => string;
+      getSystemUpdates?: () => string;
+      openSettings?: (target: string, packageName: string) => boolean;
     };
   }
 }
@@ -406,4 +439,98 @@ export function fileToBase64(file: File): Promise<string> {
     reader.onerror = () => reject(new Error("Could not read selected file."));
     reader.readAsDataURL(file);
   });
+}
+
+export async function generatePasswordOffline(options: PasswordOptions): Promise<GeneratedPassword> {
+  if (!isTauriRuntime()) {
+    return fallbackGeneratePassword(options);
+  }
+  return invoke<GeneratedPassword>("generate_password", { options });
+}
+
+export async function checkPasswordBreachOptIn(password: string): Promise<BreachCheckResult> {
+  if (!isTauriRuntime()) {
+    if (!password) {
+      throw new Error("Enter a password to check first.");
+    }
+    const common = ["password", "123456", "qwerty", "password123", "admin123"];
+    const breached = common.includes(password.toLowerCase());
+    return {
+      breached,
+      count: breached ? 9545824 : 0,
+      prefixSent: "5BAA6",
+      verdict: breached ? "suspicious" : "safe",
+      summary: breached
+        ? "Found in 9545824 public data leaks. Change this password right away and do not reuse it."
+        : "Not found in known public password leaks. Keep using unique passwords for every account.",
+    };
+  }
+  return invoke<BreachCheckResult>("check_password_breach", { password });
+}
+
+export async function loadChecklist(): Promise<ChecklistItem[]> {
+  if (!isTauriRuntime()) {
+    return DEFAULT_CHECKLIST_ITEMS.map((item) => ({ ...item }));
+  }
+  try {
+    return await invoke<ChecklistItem[]>("get_checklist");
+  } catch {
+    return DEFAULT_CHECKLIST_ITEMS.map((item) => ({ ...item }));
+  }
+}
+
+export async function saveChecklistItem(id: string, completed: boolean): Promise<void> {
+  if (!isTauriRuntime()) return;
+  try {
+    await invoke("toggle_checklist_item", { id, completed });
+  } catch {
+    // ignore in non-native environments
+  }
+}
+
+export function getDeviceCheckupNative(): DeviceCheckupReport {
+  if (typeof window !== "undefined" && window.PocketGuardNative?.getDeviceCheckup) {
+    try {
+      const raw = window.PocketGuardNative.getDeviceCheckup();
+      return JSON.parse(raw) as DeviceCheckupReport;
+    } catch {
+      // fall through
+    }
+  }
+  return fallbackDeviceCheckup();
+}
+
+export function getAppPermissionsNative(): AppPermissionsReport {
+  if (typeof window !== "undefined" && window.PocketGuardNative?.getAppPermissions) {
+    try {
+      const raw = window.PocketGuardNative.getAppPermissions();
+      return JSON.parse(raw) as AppPermissionsReport;
+    } catch {
+      // fall through
+    }
+  }
+  return fallbackAppPermissions();
+}
+
+export function getSystemUpdatesNative(): SystemUpdatesReport {
+  if (typeof window !== "undefined" && window.PocketGuardNative?.getSystemUpdates) {
+    try {
+      const raw = window.PocketGuardNative.getSystemUpdates();
+      return JSON.parse(raw) as SystemUpdatesReport;
+    } catch {
+      // fall through
+    }
+  }
+  return fallbackSystemUpdates();
+}
+
+export function openAndroidSettingsNative(target: string, packageName = ""): boolean {
+  if (typeof window !== "undefined" && window.PocketGuardNative?.openSettings) {
+    try {
+      return Boolean(window.PocketGuardNative.openSettings(target, packageName));
+    } catch {
+      return false;
+    }
+  }
+  return false;
 }

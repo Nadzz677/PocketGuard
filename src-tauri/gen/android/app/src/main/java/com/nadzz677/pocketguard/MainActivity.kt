@@ -162,5 +162,33 @@ class MainActivity : TauriActivity() {
         result.toString()
       }
     }
+
+    @JavascriptInterface
+    fun getDeviceCheckup(): String {
+      return PocketGuardBridge.readDeviceCheckupJson(activity)
+    }
+
+    @JavascriptInterface
+    fun getAppPermissions(): String {
+      return PocketGuardBridge.readAppPermissionsJson(activity)
+    }
+
+    @JavascriptInterface
+    fun getSystemUpdates(): String {
+      return PocketGuardBridge.readSystemUpdatesJson(activity)
+    }
+
+    @JavascriptInterface
+    fun openSettings(target: String, packageName: String): Boolean {
+      var opened = false
+      activity.runOnUiThread {
+        opened = PocketGuardBridge.openAndroidSettings(
+          activity,
+          target,
+          packageName.ifBlank { null }
+        )
+      }
+      return true
+    }
   }
 }

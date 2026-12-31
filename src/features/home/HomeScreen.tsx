@@ -8,11 +8,12 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { Card, VerdictPill } from "../../components/ui";
-import type { HistoryEntry } from "../../lib/tauri";
+import type { DeviceCheckupReport, HistoryEntry } from "../../lib/tauri";
 import type { ToolId } from "../../types/navigation";
 
 interface HomeScreenProps {
   history: HistoryEntry[];
+  checkup: DeviceCheckupReport;
   onQuickCheck: (value: string) => void;
   onOpenTool: (toolId: ToolId) => void;
   onOpenHistory: () => void;
@@ -32,6 +33,7 @@ const CORE_TILES: Array<{
 
 export function HomeScreen({
   history,
+  checkup,
   onQuickCheck,
   onOpenTool,
   onOpenHistory,
@@ -105,7 +107,9 @@ export function HomeScreen({
       <section className="flex gap-3" aria-label="Phone checkup summary">
         <div className="flex w-[104px] shrink-0 flex-col items-center justify-center rounded-[20px] bg-[#0F766E] p-3 text-white shadow-sm">
           <span className="text-[11px] font-medium text-white/80">Checkup</span>
-          <span className="mt-0.5 text-[28px] font-bold leading-none">4/5</span>
+          <span className="mt-0.5 text-[28px] font-bold leading-none">
+            {checkup.passedCount}/{checkup.totalCount}
+          </span>
           <span className="mt-1 text-[11px] font-medium text-white/85">Passed</span>
         </div>
 
@@ -116,8 +120,8 @@ export function HomeScreen({
         >
           <div>
             <div className="text-[15px] font-semibold">Phone checkup</div>
-            <div className="mt-0.5 text-xs" style={{ color: "var(--pg-text-muted)" }}>
-              USB debugging is on.
+            <div className="mt-0.5 line-clamp-2 text-xs" style={{ color: "var(--pg-text-muted)" }}>
+              {checkup.headline}
             </div>
           </div>
           <div className="mt-2 inline-flex items-center gap-0.5 text-xs font-semibold text-[#0F766E]">

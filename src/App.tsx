@@ -7,18 +7,25 @@ import { OnboardingFlow } from "./features/onboarding/OnboardingFlow";
 import { QrScannerStub } from "./features/scan/QrScannerStub";
 import { SettingsScreen } from "./features/settings/SettingsScreen";
 import { TrustPageView } from "./features/settings/TrustPageView";
+import { AccountChecklistView } from "./features/tools/AccountChecklistView";
+import { AppPermissionsView } from "./features/tools/AppPermissionsView";
 import { ClipboardCleanerView } from "./features/tools/ClipboardCleanerView";
 import { EmailHeaderView } from "./features/tools/EmailHeaderView";
+import { EmergencyPlaybookView } from "./features/tools/EmergencyPlaybookView";
 import { FileHashView } from "./features/tools/FileHashView";
 import { FileInspectorView } from "./features/tools/FileInspectorView";
 import { IdWatermarkView } from "./features/tools/IdWatermarkView";
 import { LinkCleanerView } from "./features/tools/LinkCleanerView";
 import { LookalikeViewer } from "./features/tools/LookalikeViewer";
 import { MessageScamView } from "./features/tools/MessageScamView";
+import { PasswordBreachView } from "./features/tools/PasswordBreachView";
+import { PasswordGeneratorView } from "./features/tools/PasswordGeneratorView";
+import { PrivateDnsView } from "./features/tools/PrivateDnsView";
+import { SystemUpdatesView } from "./features/tools/SystemUpdatesView";
 import { TermsScannerView } from "./features/tools/TermsScannerView";
 import { TextRedactorView } from "./features/tools/TextRedactorView";
-import { ToolPlaceholderView } from "./features/tools/ToolPlaceholderView";
 import { ToolsDirectory } from "./features/tools/ToolsDirectory";
+import { WifiCheckupView } from "./features/tools/WifiCheckupView";
 import { VerdictSheet, type VerdictSheetData } from "./features/verdict/VerdictSheet";
 import {
   checkLinkOffline,
@@ -26,10 +33,12 @@ import {
   clearAllHistory,
   DEFAULT_APP_SETTINGS,
   exitApp,
+  getDeviceCheckupNative,
   loadHistory,
   loadSettings,
   saveSetting,
   type AppSettings,
+  type DeviceCheckupReport,
   type HistoryEntry,
 } from "./lib/tauri";
 import { applyTheme } from "./lib/theme";
@@ -44,6 +53,7 @@ function looksLikeSingleUrl(value: string): boolean {
 export function App() {
   const [settings, setSettings] = useState<AppSettings>(DEFAULT_APP_SETTINGS);
   const [history, setHistory] = useState<HistoryEntry[]>([]);
+  const [checkup, setCheckup] = useState<DeviceCheckupReport>(() => getDeviceCheckupNative());
   const [route, setRoute] = useState<ScreenRoute>({ kind: "onboarding" });
   const [previousTab, setPreviousTab] = useState<NavTab>("home");
   const [exitOpen, setExitOpen] = useState(false);
@@ -232,6 +242,7 @@ export function App() {
         {route.kind === "tab" && route.tab === "home" && (
           <HomeScreen
             history={history}
+            checkup={checkup}
             onQuickCheck={(val) => void runSmartCheck(val, "links")}
             onOpenTool={(toolId) => {
               setEnteringFromTour(false);
@@ -338,24 +349,48 @@ export function App() {
           />
         )}
 
-        {route.kind === "tool" &&
-          ![
-            "link-cleaner",
-            "email-header",
-            "lookalike-viewer",
-            "message-scam",
-            "file-inspector",
-            "file-hash",
-            "id-watermark",
-            "text-redactor",
-            "terms-scanner",
-            "clipboard-cleaner",
-          ].includes(route.toolId) && (
-            <ToolPlaceholderView
-              toolId={route.toolId}
-              onBack={() => navigateTo({ kind: "tab", tab: previousTab })}
-            />
-          )}
+        {route.kind === "tool" && route.toolId === "wifi-checkup" && (
+          <WifiCheckupView
+            onBack={() => navigateTo({ kind: "tab", tab: previousTab })}
+            onOpenTool={(toolId) => navigateTo({ kind: "tool", toolId })}
+            onReportUpdated={setCheckup}
+          />
+        )}
+
+        {route.kind === "tool" && route.toolId === "app-permissions" && (
+          <AppPermissionsView onBack={() => navigateTo({ kind: "tab", tab: previousTab })} />
+        )}
+
+        {route.kind === "tool" && route.toolId === "password-generator" && (
+          <PasswordGeneratorView onBack={() => navigateTo({ kind: "tab", tab: previousTab })} />
+        )}
+
+        {route.kind === "tool" && route.toolId === "password-breach" && (
+          <PasswordBreachView
+            onlineEnabled={settings.online_breach_check}
+            onToggleOnline={(val) => handleUpdateSetting("online_breach_check", val)}
+            onBack={() => navigateTo({ kind: "tab", tab: previousTab })}
+          />
+        )}
+
+        {route.kind === "tool" && route.toolId === "private-dns" && (
+          <PrivateDnsView onBack={() => navigateTo({ kind: "tab", tab: previousTab })} />
+        )}
+
+        {route.kind === "tool" && route.toolId === "account-checklist" && (
+          <AccountChecklistView onBack={() => navigateTo({ kind: "tab", tab: previousTab })} />
+        )}
+
+        {route.kind === "tool" && route.toolId === "emergency-playbook" && (
+          <EmergencyPlaybookView
+            onBack={() => navigateTo({ kind: "tab", tab: previousTab })}
+            onOpenTool={(toolId) => navigateTo({ kind: "tool", toolId })}
+          />
+        )}
+
+        {route.kind === "tool" && route.toolId === "system-updates" && (
+          <SystemUpdatesView onBack={() => navigateTo({ kind: "tab", tab: previousTab })} />
+        )}
 
         {route.kind === "trust" && (
           <TrustPageView

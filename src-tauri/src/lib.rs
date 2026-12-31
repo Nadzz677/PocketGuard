@@ -10,6 +10,10 @@ use modules::headers::{analyze_headers, HeaderCheckResult};
 use modules::links::{analyze_link, LinkCheckResult};
 use modules::messages::{analyze_message, MessageCheckResult};
 use modules::metadata::{inspect_photo_metadata, strip_photo_metadata, PhotoMetadataReport};
+use modules::passwords::{
+    check_password_breach_online, generate_password_local, BreachCheckResult, GeneratedPassword,
+    PasswordOptions,
+};
 use modules::redactor::{redact_sensitive_text as run_redactor, RedactionOptions, RedactionResult};
 use modules::terms::{scan_terms_text as run_terms_scan, TermsScanResult};
 use serde::Serialize;
@@ -289,6 +293,33 @@ fn scan_terms_text(
 }
 
 #[tauri::command]
+fn generate_password(options: PasswordOptions) -> GeneratedPassword {
+    generate_password_local(&options)
+}
+
+#[tauri::command]
+async fn check_password_breach(
+    state: State<'_, DbState>,
+    password: String,
+) -> Result<BreachCheckResult, String> {
+    let opted_in = {
+        let conn = state.0.lock().map_err(|_| "Database lock error".to_string())?;
+        let settings = db::get_all_settings(&conn).map_err(|e| e.to_string())?;
+        settings
+            .get("online_breach_check")
+            .map(|v| v == "true")
+            .unwrap_or(false)
+    };
+    if !opted_in {
+        return Err(
+            "Online password breach check is turned off. Switch it on first to use k-anonymity lookup."
+                .to_string(),
+        );
+    }
+    check_password_breach_online(&password).await
+}
+
+#[tauri::command]
 fn exit_app(app: tauri::AppHandle) {
     app.exit(0);
 }
@@ -325,6 +356,8 @@ pub fn run() {
             clean_photo_meta,
             redact_sensitive_text,
             scan_terms_text,
+            generate_password,
+            check_password_breach,
             exit_app
         ])
         .run(tauri::generate_context!())
