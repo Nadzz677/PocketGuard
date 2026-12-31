@@ -1,5 +1,6 @@
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, Search, X } from "lucide-react";
 import { useState } from "react";
+import { Card } from "../../components/ui";
 import type { ToolCategory, ToolId } from "../../types/navigation";
 import { TOOLS_CATALOG, type ToolDefinition } from "./toolsCatalog";
 
@@ -22,8 +23,24 @@ const SECTIONS: Array<{ id: Exclude<ToolCategory, "all">; title: string }> = [
 
 export function ToolsDirectory({ onOpenTool }: ToolsDirectoryProps) {
   const [filter, setFilter] = useState<ToolCategory>("all");
+  const [query, setQuery] = useState("");
 
-  const visibleSections = SECTIONS.filter((sec) => filter === "all" || filter === sec.id);
+  const q = query.trim().toLowerCase();
+  const matchesQuery = (tool: ToolDefinition) => {
+    if (!q) return true;
+    return (
+      tool.title.toLowerCase().includes(q) ||
+      tool.subtitle.toLowerCase().includes(q) ||
+      (tool.keywords?.some((kw) => kw.toLowerCase().includes(q)) ?? false)
+    );
+  };
+
+  const visibleSections = SECTIONS.filter((sec) => filter === "all" || filter === sec.id)
+    .map((sec) => ({
+      ...sec,
+      tools: TOOLS_CATALOG.filter((t) => t.section === sec.id && matchesQuery(t)),
+    }))
+    .filter((sec) => sec.tools.length > 0);
 
   const renderToolRow = (tool: ToolDefinition) => {
     const Icon = tool.icon;
@@ -74,10 +91,33 @@ export function ToolsDirectory({ onOpenTool }: ToolsDirectoryProps) {
       <header>
         <h1 className="text-[26px] font-bold tracking-tight">Tools</h1>
         <p className="mt-1 text-[13px]" style={{ color: "var(--pg-text-secondary)" }}>
-          15 offline-first tools to check, clean, and protect your phone.
+          {TOOLS_CATALOG.length} offline-first tools to check, clean, and protect your phone.
         </p>
 
-        <div className="mt-3.5 flex gap-2" role="tablist" aria-label="Tool categories">
+        <div className="pg-input-well mt-3.5 flex min-h-[44px] items-center gap-2.5 px-3.5">
+          <Search className="h-4 w-4 shrink-0" style={{ color: "var(--pg-text-muted)" }} />
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search tools (e.g. GPS, APK, OTP, DNS)..."
+            aria-label="Search tools"
+            className="w-full bg-transparent text-sm outline-none"
+          />
+          {query && (
+            <button
+              type="button"
+              onClick={() => setQuery("")}
+              aria-label="Clear search"
+              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full"
+              style={{ color: "var(--pg-text-muted)" }}
+            >
+              <X className="h-4 w-4" strokeWidth={1.85} />
+            </button>
+          )}
+        </div>
+
+        <div className="mt-3 flex gap-2" role="tablist" aria-label="Tool categories">
           {FILTER_PILLS.map((pill) => {
             const active = filter === pill.id;
             return (
@@ -101,9 +141,15 @@ export function ToolsDirectory({ onOpenTool }: ToolsDirectoryProps) {
         </div>
       </header>
 
-      {visibleSections.map((sec) => {
-        const tools = TOOLS_CATALOG.filter((t) => t.section === sec.id);
-        return (
+      {visibleSections.length === 0 ? (
+        <Card className="py-8 text-center">
+          <p className="text-sm font-semibold">No tools match "{query}"</p>
+          <p className="mt-1 text-xs" style={{ color: "var(--pg-text-muted)" }}>
+            Try searching for links, photo, APK, password, or DNS.
+          </p>
+        </Card>
+      ) : (
+        visibleSections.map((sec) => (
           <section key={sec.id} className="space-y-2.5">
             <h2
               className="text-[11px] font-semibold tracking-wider"
@@ -111,10 +157,10 @@ export function ToolsDirectory({ onOpenTool }: ToolsDirectoryProps) {
             >
               {sec.title}
             </h2>
-            <div className="space-y-2.5">{tools.map(renderToolRow)}</div>
+            <div className="space-y-2.5">{sec.tools.map(renderToolRow)}</div>
           </section>
-        );
-      })}
+        ))
+      )}
     </div>
   );
 }

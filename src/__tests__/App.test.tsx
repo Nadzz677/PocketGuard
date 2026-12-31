@@ -15,7 +15,7 @@ describe("PocketGuard App Shell", () => {
 
     await user.click(screen.getByRole("button", { name: "Tools" }));
     expect(
-      screen.getByText("15 offline-first tools to check, clean, and protect your phone.")
+      screen.getByText("18 offline-first tools to check, clean, and protect your phone.")
     ).toBeInTheDocument();
     expect(screen.getByText("System updates")).toBeInTheDocument();
 

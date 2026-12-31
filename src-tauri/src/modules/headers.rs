@@ -84,6 +84,7 @@ pub fn analyze_headers(raw_headers: &str) -> Result<HeaderCheckResult, String> {
 
     let mut from_val = String::new();
     let mut reply_to_val = String::new();
+    let mut return_path_val = String::new();
     let mut auth_results = String::new();
 
     for line in &lines {
@@ -91,6 +92,9 @@ pub fn analyze_headers(raw_headers: &str) -> Result<HeaderCheckResult, String> {
             match name.trim().to_ascii_lowercase().as_str() {
                 "from" if from_val.is_empty() => from_val = value.trim().to_string(),
                 "reply-to" if reply_to_val.is_empty() => reply_to_val = value.trim().to_string(),
+                "return-path" if return_path_val.is_empty() => {
+                    return_path_val = value.trim().to_string();
+                }
                 "authentication-results" => {
                     if !auth_results.is_empty() {
                         auth_results.push(';');
@@ -104,8 +108,11 @@ pub fn analyze_headers(raw_headers: &str) -> Result<HeaderCheckResult, String> {
 
     let from_domain = extract_domain(&from_val).unwrap_or_default();
     let reply_to_domain = extract_domain(&reply_to_val);
+    let return_path_domain = extract_domain(&return_path_val);
     let reply_to_mismatch =
         matches!((&from_domain, &reply_to_domain), (f, Some(r)) if !f.is_empty() && f != r);
+    let return_path_mismatch =
+        matches!((&from_domain, &return_path_domain), (f, Some(rp)) if !f.is_empty() && f != rp && !rp.ends_with(&format!(".{}", f)));
 
     let spf_status = parse_auth_token(&auth_results, "spf");
     let dkim_status = parse_auth_token(&auth_results, "dkim");
@@ -131,6 +138,18 @@ pub fn analyze_headers(raw_headers: &str) -> Result<HeaderCheckResult, String> {
         });
     }
 
+    if return_path_mismatch {
+        checks.push(HeaderCheckItem {
+            title: "Return-Path mismatch".to_string(),
+            detail: format!(
+                "Bounce address points to {} instead of {}",
+                return_path_domain.as_deref().unwrap_or("another domain"),
+                from_domain
+            ),
+            status: "careful".to_string(),
+        });
+    }
+
     checks.push(HeaderCheckItem {
         title: "SPF check".to_string(),
         detail: match spf_status.as_str() {
@@ -151,9 +170,19 @@ pub fn analyze_headers(raw_headers: &str) -> Result<HeaderCheckResult, String> {
         status: dkim_status.clone(),
     });
 
+    checks.push(HeaderCheckItem {
+        title: "DMARC policy".to_string(),
+        detail: match dmarc_status.as_str() {
+            "pass" => "Sender domain lock policy passed".to_string(),
+            "fail" => "Sender domain lock policy failed".to_string(),
+            _ => "No DMARC result found in these headers".to_string(),
+        },
+        status: dmarc_status.clone(),
+    });
+
     let verdict = if spf_status == "fail" || dkim_status == "fail" || dmarc_status == "fail" {
         "suspicious"
-    } else if reply_to_mismatch || spf_status != "pass" || dkim_status != "pass" {
+    } else if reply_to_mismatch || return_path_mismatch || spf_status != "pass" || dkim_status != "pass" {
         "careful"
     } else {
         "safe"
@@ -213,6 +242,15 @@ mod tests {
         let res = analyze_headers(raw).expect("valid headers");
         assert_eq!(res.verdict, "suspicious");
         assert_eq!(res.from_domain, "bank.com");
+    }
+
+    #[test]
+    fn flags_return_path_mismatch_and_reports_dmarc() {
+        let raw = "From: billing@bank.com\nReturn-Path: <bounce@mailer-xyz.top>\nAuthentication-Results: spf=pass; dkim=pass; dmarc=pass";
+        let res = analyze_headers(raw).expect("valid headers");
+        assert_eq!(res.verdict, "careful");
+        assert!(res.checks.iter().any(|c| c.title == "Return-Path mismatch"));
+        assert!(res.checks.iter().any(|c| c.title == "DMARC policy" && c.status == "pass"));
     }
 
     #[test]

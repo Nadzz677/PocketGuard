@@ -42,7 +42,7 @@ describe("Phase 4 Phone, Accounts & Device Checkup Tools", () => {
       expect(val.length).toBe(16);
     });
 
-    fireEvent.click(screen.getByRole("button", { name: /Word passphrase/i }));
+    fireEvent.click(screen.getByRole("button", { name: /^Passphrase$/i }));
     await waitFor(() => {
       const val = screen.getByTestId("generated-password").textContent ?? "";
       expect(val.split("-").length).toBe(5);

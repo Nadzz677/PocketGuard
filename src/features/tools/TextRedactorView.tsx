@@ -13,7 +13,7 @@ interface TextRedactorViewProps {
 }
 
 const SAMPLE_TEXT =
-  "Hi, my IC is 950123-14-5678 and you can reach me at +60 12-345 6789. Please refund to card 4532-1234-5678-9012.";
+  "Hi, my IC is 950123-14-5678, email alex.tan@example.com, phone +60 12-345 6789. Please refund to card 4532-1234-5678-9012.";
 
 export function TextRedactorView({ onBack }: TextRedactorViewProps) {
   const [sourceText, setSourceText] = useState(SAMPLE_TEXT);
@@ -21,12 +21,14 @@ export function TextRedactorView({ onBack }: TextRedactorViewProps) {
   const [hideIc, setHideIc] = useState(true);
   const [hidePhone, setHidePhone] = useState(true);
   const [hideBankCard, setHideBankCard] = useState(true);
+  const [hideEmail, setHideEmail] = useState(true);
   const [result, setResult] = useState<RedactionResult>({
     redactedText: "",
     hiddenCount: 0,
     icCount: 0,
     phoneCount: 0,
     bankCardCount: 0,
+    emailCount: 0,
   });
   const [copied, setCopied] = useState(false);
 
@@ -37,13 +39,14 @@ export function TextRedactorView({ onBack }: TextRedactorViewProps) {
         hideIc,
         hidePhone,
         hideBankCard,
+        hideEmail,
       });
       if (active) setResult(res);
     })();
     return () => {
       active = false;
     };
-  }, [sourceText, hideIc, hidePhone, hideBankCard]);
+  }, [sourceText, hideIc, hidePhone, hideBankCard, hideEmail]);
 
   const handlePaste = async () => {
     const pasted = await readFromClipboard();
@@ -66,7 +69,7 @@ export function TextRedactorView({ onBack }: TextRedactorViewProps) {
       <TopBar title="Sensitive text redactor" onBack={onBack} />
 
       <div className="space-y-3 px-5 pt-2">
-        <ExplainerBox text="Need to forward a message or receipt without giving away private details? This automatically swaps IC, phone, and card numbers with hidden placeholders." />
+        <ExplainerBox text="Need to forward a message or receipt without giving away private details? This automatically swaps IC, phone, email, and card numbers with hidden placeholders." />
 
         <div className="grid grid-cols-2 gap-2">
           {(
@@ -137,7 +140,7 @@ export function TextRedactorView({ onBack }: TextRedactorViewProps) {
               rows={5}
               value={sourceText}
               onChange={(e) => setSourceText(e.target.value)}
-              placeholder="Paste text containing IC, phone, or bank card numbers..."
+              placeholder="Paste text containing IC, phone, email, or bank card numbers..."
               className="pg-input-well w-full resize-none p-3 text-xs leading-relaxed outline-none"
             />
           ) : (
@@ -190,12 +193,18 @@ export function TextRedactorView({ onBack }: TextRedactorViewProps) {
             checked={hideBankCard}
             onChange={setHideBankCard}
           />
+          <ToggleRow
+            title="Email addresses"
+            subtitle={`Personal and work emails (${result.emailCount} hidden)`}
+            checked={hideEmail}
+            onChange={setHideEmail}
+          />
         </div>
 
         <button
           type="button"
           onClick={() => void handleCopy()}
-          className="pg-btn-primary inline-flex w-full items-center justify-center gap-2"
+          className="pg-btn-primary w-full gap-2"
         >
           {copied ? (
             <>

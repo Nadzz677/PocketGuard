@@ -306,7 +306,7 @@ export async function cleanPhotoMetaOffline(
 
 export async function redactSensitiveTextOffline(
   rawText: string,
-  options: { hideIc: boolean; hidePhone: boolean; hideBankCard: boolean }
+  options: { hideIc: boolean; hidePhone: boolean; hideBankCard: boolean; hideEmail?: boolean }
 ): Promise<RedactionResult> {
   if (!isTauriRuntime()) {
     return fallbackRedactSensitiveText(rawText, options);
@@ -316,6 +316,7 @@ export async function redactSensitiveTextOffline(
     hideIc: options.hideIc,
     hidePhone: options.hidePhone,
     hideBankCard: options.hideBankCard,
+    hideEmail: options.hideEmail ?? true,
   });
 }
 

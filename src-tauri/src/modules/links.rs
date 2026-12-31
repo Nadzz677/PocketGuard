@@ -30,6 +30,14 @@ const TRACKING_EXACT: &[&str] = &[
     "gbraid",
     "wbraid",
     "igshid",
+    "ttclid",
+    "twclid",
+    "li_fat_id",
+    "epik",
+    "sccid",
+    "share_id",
+    "_ga",
+    "_gl",
     "mc_cid",
     "mc_eid",
     "msclkid",
@@ -65,14 +73,25 @@ const KNOWN_BRANDS: &[(&str, &str)] = &[
     ("paypal", "paypal.com"),
     ("google", "google.com"),
     ("apple", "apple.com"),
+    ("icloud", "icloud.com"),
     ("amazon", "amazon.com"),
     ("microsoft", "microsoft.com"),
     ("maybank2u", "maybank2u.com.my"),
     ("cimbclicks", "cimbclicks.com.my"),
+    ("publicbank", "pbebank.com"),
+    ("hongleong", "hlb.com.my"),
+    ("touchngo", "touchngo.com.my"),
+    ("tngdigital", "touchngo.com.my"),
+    ("poslaju", "pos.com.my"),
+    ("dhl", "dhl.com"),
+    ("fedex", "fedex.com"),
+    ("binance", "binance.com"),
     ("whatsapp", "whatsapp.com"),
     ("telegram", "telegram.org"),
     ("instagram", "instagram.com"),
     ("facebook", "facebook.com"),
+    ("tiktok", "tiktok.com"),
+    ("discord", "discord.com"),
     ("netflix", "netflix.com"),
     ("shopee", "shopee.com"),
     ("lazada", "lazada.com"),
@@ -202,17 +221,50 @@ impl<E> IdnaTupleExt for (String, Result<(), E>) {
     }
 }
 
+fn unwrap_redirect_wrapper(parsed: &Url) -> Option<String> {
+    let host = parsed.host_str()?.to_ascii_lowercase();
+    let path = parsed.path().to_ascii_lowercase();
+
+    let param_key = if (host == "google.com" || host.ends_with(".google.com")) && path == "/url" {
+        Some("q")
+    } else if ((host == "l.facebook.com" || host == "lm.facebook.com") && path == "/l.php")
+        || host == "l.instagram.com"
+    {
+        Some("u")
+    } else {
+        None
+    }?;
+
+    for (k, v) in parsed.query_pairs() {
+        if k.eq_ignore_ascii_case(param_key) {
+            let target = v.trim();
+            if target.starts_with("http://") || target.starts_with("https://") {
+                return Some(target.to_string());
+            }
+        }
+    }
+    None
+}
+
 pub fn analyze_link(raw_input: &str) -> Result<LinkCheckResult, String> {
     let trimmed = raw_input.trim();
     if trimmed.is_empty() {
         return Err("Please enter a link to check.".to_string());
     }
 
-    let candidate = if trimmed.contains("://") {
+    let mut candidate = if trimmed.contains("://") {
         trimmed.to_string()
     } else {
         format!("https://{}", trimmed)
     };
+
+    let mut unwrapped_redirect = false;
+    if let Ok(initial_parsed) = Url::parse(&candidate) {
+        if let Some(real_target) = unwrap_redirect_wrapper(&initial_parsed) {
+            candidate = real_target;
+            unwrapped_redirect = true;
+        }
+    }
 
     // Preserve raw host before Url normalizes Unicode to punycode
     let raw_host_slice = candidate
@@ -240,6 +292,13 @@ pub fn analyze_link(raw_input: &str) -> Result<LinkCheckResult, String> {
 
     let mut verdict = "safe".to_string();
     let mut reasons: Vec<String> = Vec::new();
+
+    if unwrapped_redirect {
+        reasons.push(format!(
+            "Unwrapped redirect wrapper to inspect the real destination ({}).",
+            host
+        ));
+    }
 
     // Credential-in-URL trick (@)
     if !parsed.username().is_empty() || parsed.password().is_some() {
@@ -395,6 +454,18 @@ mod tests {
     fn flags_url_shorteners_as_careful() {
         let res = analyze_link("https://bit.ly/3xExample").expect("valid link");
         assert_eq!(res.verdict, "careful");
+    }
+
+    #[test]
+    fn unwraps_google_and_facebook_redirect_wrappers() {
+        let res = analyze_link(
+            "https://www.google.com/url?q=https://paypa1-verify.co/login?ttclid=abc123",
+        )
+        .expect("valid wrapped link");
+        assert_eq!(res.host, "paypa1-verify.co");
+        assert_eq!(res.verdict, "suspicious");
+        assert_eq!(res.cleaned_url, "https://paypa1-verify.co/login");
+        assert!(res.reasons.iter().any(|r| r.contains("Unwrapped redirect")));
     }
 
     #[test]

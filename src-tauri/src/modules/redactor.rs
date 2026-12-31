@@ -6,6 +6,12 @@ pub struct RedactionOptions {
     pub hide_ic: bool,
     pub hide_phone: bool,
     pub hide_bank_card: bool,
+    #[serde(default = "default_true")]
+    pub hide_email: bool,
+}
+
+fn default_true() -> bool {
+    true
 }
 
 impl Default for RedactionOptions {
@@ -14,6 +20,7 @@ impl Default for RedactionOptions {
             hide_ic: true,
             hide_phone: true,
             hide_bank_card: true,
+            hide_email: true,
         }
     }
 }
@@ -26,10 +33,12 @@ pub struct RedactionResult {
     pub ic_count: usize,
     pub phone_count: usize,
     pub bank_card_count: usize,
+    pub email_count: usize,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum MatchKind {
+    Email,
     Ic,
     Card,
     Phone,
@@ -315,8 +324,61 @@ fn find_phone_matches(text: &str) -> Vec<SpanMatch> {
     matches
 }
 
+fn find_email_matches(text: &str) -> Vec<SpanMatch> {
+    let bytes = text.as_bytes();
+    let len = bytes.len();
+    let mut matches = Vec::new();
+    let mut i = 0;
+
+    while i < len {
+        if bytes[i] == b'@' && i > 0 && i + 3 < len {
+            let mut start = i;
+            while start > 0
+                && (bytes[start - 1].is_ascii_alphanumeric()
+                    || matches!(bytes[start - 1], b'.' | b'_' | b'%' | b'+' | b'-'))
+            {
+                start -= 1;
+            }
+            let mut end = i + 1;
+            let mut has_dot = false;
+            while end < len
+                && (bytes[end].is_ascii_alphanumeric() || matches!(bytes[end], b'.' | b'-'))
+            {
+                if bytes[end] == b'.' {
+                    has_dot = true;
+                }
+                end += 1;
+            }
+            while end > i + 1 && bytes[end - 1] == b'.' {
+                end -= 1;
+            }
+            let domain_part = &text[i + 1..end];
+            let valid_tld = domain_part
+                .rsplit('.')
+                .next()
+                .map(|tld| tld.len() >= 2 && tld.bytes().all(|b| b.is_ascii_alphabetic()))
+                .unwrap_or(false);
+            if start < i && has_dot && valid_tld {
+                matches.push(SpanMatch {
+                    start,
+                    end,
+                    kind: MatchKind::Email,
+                });
+                i = end;
+                continue;
+            }
+        }
+        i += 1;
+    }
+
+    matches
+}
+
 pub fn redact_sensitive_text(input: &str, options: &RedactionOptions) -> RedactionResult {
     let mut candidates = Vec::new();
+    if options.hide_email {
+        candidates.extend(find_email_matches(input));
+    }
     if options.hide_ic {
         candidates.extend(find_ic_matches(input));
     }
@@ -327,15 +389,16 @@ pub fn redact_sensitive_text(input: &str, options: &RedactionOptions) -> Redacti
         candidates.extend(find_phone_matches(input));
     }
 
-    // Sort by start position, preferring IC > Card > Phone and longer spans when starting together
+    // Sort by start position, preferring Email > IC > Card > Phone and longer spans
     candidates.sort_by(|a, b| {
         a.start
             .cmp(&b.start)
             .then_with(|| {
                 let prio = |k: MatchKind| match k {
-                    MatchKind::Ic => 0,
-                    MatchKind::Card => 1,
-                    MatchKind::Phone => 2,
+                    MatchKind::Email => 0,
+                    MatchKind::Ic => 1,
+                    MatchKind::Card => 2,
+                    MatchKind::Phone => 3,
                 };
                 prio(a.kind).cmp(&prio(b.kind))
             })
@@ -356,10 +419,15 @@ pub fn redact_sensitive_text(input: &str, options: &RedactionOptions) -> Redacti
     let mut ic_count = 0usize;
     let mut phone_count = 0usize;
     let mut bank_card_count = 0usize;
+    let mut email_count = 0usize;
 
     for m in &chosen {
         output.push_str(&input[cursor..m.start]);
         match m.kind {
+            MatchKind::Email => {
+                output.push_str("[EMAIL HIDDEN]");
+                email_count += 1;
+            }
             MatchKind::Ic => {
                 output.push_str("[IC HIDDEN]");
                 ic_count += 1;
@@ -383,6 +451,7 @@ pub fn redact_sensitive_text(input: &str, options: &RedactionOptions) -> Redacti
         ic_count,
         phone_count,
         bank_card_count,
+        email_count,
     }
 }
 
@@ -414,12 +483,22 @@ mod tests {
                 hide_ic: true,
                 hide_phone: false,
                 hide_bank_card: false,
+                hide_email: false,
             },
         );
         assert_eq!(res.ic_count, 1);
         assert_eq!(res.phone_count, 0);
         assert!(res.redacted_text.contains("012-3456789"));
         assert!(res.redacted_text.contains("2026-12-31"));
+    }
+
+    #[test]
+    fn hides_email_addresses_when_enabled() {
+        let sample = "Send receipt to alex.tan@example.com before Friday.";
+        let res = redact_sensitive_text(sample, &RedactionOptions::default());
+        assert_eq!(res.email_count, 1);
+        assert!(res.redacted_text.contains("[EMAIL HIDDEN]"));
+        assert!(!res.redacted_text.contains("alex.tan"));
     }
 
     #[test]

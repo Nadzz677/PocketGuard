@@ -269,6 +269,7 @@ fn redact_sensitive_text(
     hide_ic: bool,
     hide_phone: bool,
     hide_bank_card: bool,
+    hide_email: Option<bool>,
 ) -> RedactionResult {
     run_redactor(
         &raw_text,
@@ -276,6 +277,7 @@ fn redact_sensitive_text(
             hide_ic,
             hide_phone,
             hide_bank_card,
+            hide_email: hide_email.unwrap_or(true),
         },
     )
 }

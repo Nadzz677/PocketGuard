@@ -146,7 +146,52 @@ pub fn analyze_message(raw_text: &str) -> Result<MessageCheckResult, String> {
         });
     }
 
-    // 5. Inspect any embedded links
+    // 5. Job-task, crypto, or safe-account transfer scam
+    let investment_or_job = [
+        "daily commission",
+        "part-time likes",
+        "telegram task",
+        "guaranteed return",
+        "usdt",
+        "crypto profit",
+        "safe account",
+        "mule account",
+    ]
+    .iter()
+    .any(|kw| lower.contains(kw));
+    if investment_or_job {
+        escalate(&mut verdict, "suspicious");
+        signals.push(MessageSignal {
+            label: "Job-task or money transfer scam sign".to_string(),
+            detail: "Matches common fake job-task, guaranteed crypto profit, or 'safe account' transfer scams."
+                .to_string(),
+            severity: "suspicious".to_string(),
+        });
+    }
+
+    // 6. Government, police, or tax impersonation
+    let authority_impersonation = [
+        "pdrm",
+        "lhdn",
+        "bank negara",
+        "court summons",
+        "arrest warrant",
+        "tax refund",
+        "customs clearance",
+    ]
+    .iter()
+    .any(|kw| lower.contains(kw));
+    if authority_impersonation {
+        escalate(&mut verdict, "careful");
+        signals.push(MessageSignal {
+            label: "Claims to be police, tax, or court".to_string(),
+            detail: "Government agencies do not settle warrants or tax issues via text links or phone transfers."
+                .to_string(),
+            severity: "careful".to_string(),
+        });
+    }
+
+    // 7. Inspect any embedded links
     let mut links_found = Vec::new();
     for url_str in extract_urls(trimmed) {
         if let Ok(link_res) = analyze_link(&url_str) {
@@ -209,6 +254,14 @@ mod tests {
             .expect("valid message");
         assert_eq!(res.verdict, "safe");
         assert!(res.signals.is_empty());
+    }
+
+    #[test]
+    fn flags_job_task_and_authority_impersonation_scams() {
+        let msg = "PDRM notice: transfer funds to a safe account now or face an arrest warrant.";
+        let res = analyze_message(msg).expect("valid message");
+        assert_eq!(res.verdict, "suspicious");
+        assert!(res.signals.len() >= 2);
     }
 
     #[test]

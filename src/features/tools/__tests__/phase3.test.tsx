@@ -71,9 +71,10 @@ describe("Phase 3 Files, Photos & Privacy Tools", () => {
     await waitFor(() => {
       const output = screen.getByTestId("redacted-output");
       expect(output.textContent).toContain("[IC HIDDEN]");
+      expect(output.textContent).toContain("[EMAIL HIDDEN]");
       expect(output.textContent).toContain("[PHONE HIDDEN]");
       expect(output.textContent).toContain("[CARD HIDDEN]");
-      expect(screen.getByText(/3 sensitive items hidden/i)).toBeInTheDocument();
+      expect(screen.getByText(/4 sensitive items hidden/i)).toBeInTheDocument();
     });
 
     const phoneToggle = screen.getByRole("switch", { name: /Phone numbers/i });
@@ -82,7 +83,7 @@ describe("Phase 3 Files, Photos & Privacy Tools", () => {
     await waitFor(() => {
       const output = screen.getByTestId("redacted-output");
       expect(output.textContent).toContain("+60 12-345 6789");
-      expect(screen.getByText(/2 sensitive items hidden/i)).toBeInTheDocument();
+      expect(screen.getByText(/3 sensitive items hidden/i)).toBeInTheDocument();
     });
   });
 

@@ -28,9 +28,9 @@ const SLIDES = [
   },
   {
     id: "tools",
-    title: "15 everyday tools",
+    title: "18 everyday tools",
     description:
-      "Clean tracking links, watermark ID photos, hide sensitive numbers, check Android updates, and make strong passwords.",
+      "Clean tracking links, inspect photos & APKs, watermark IDs, hide sensitive numbers, check Android updates, and make strong passwords.",
   },
   {
     id: "privacy",

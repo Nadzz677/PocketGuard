@@ -67,6 +67,7 @@ export interface RedactionResult {
   icCount: number;
   phoneCount: number;
   bankCardCount: number;
+  emailCount: number;
 }
 
 export interface TermsFinding {
@@ -312,13 +313,20 @@ export function fallbackCleanPhotoMeta(
 
 export function fallbackRedactSensitiveText(
   rawText: string,
-  options: { hideIc: boolean; hidePhone: boolean; hideBankCard: boolean }
+  options: { hideIc: boolean; hidePhone: boolean; hideBankCard: boolean; hideEmail?: boolean }
 ): RedactionResult {
   let out = rawText;
   let icCount = 0;
   let phoneCount = 0;
   let bankCardCount = 0;
+  let emailCount = 0;
 
+  if (options.hideEmail ?? true) {
+    out = out.replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, () => {
+      emailCount += 1;
+      return "[EMAIL HIDDEN]";
+    });
+  }
   if (options.hideIc) {
     out = out.replace(/\b\d{6}-\d{2}-\d{4}\b|\b\d{3}-\d{2}-\d{4}\b|\b[STFGM]\d{7}[A-Z]\b/gi, () => {
       icCount += 1;
@@ -350,10 +358,11 @@ export function fallbackRedactSensitiveText(
 
   return {
     redactedText: out,
-    hiddenCount: icCount + phoneCount + bankCardCount,
+    hiddenCount: icCount + phoneCount + bankCardCount + emailCount,
     icCount,
     phoneCount,
     bankCardCount,
+    emailCount,
   };
 }
 

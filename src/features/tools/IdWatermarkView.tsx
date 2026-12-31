@@ -8,6 +8,7 @@ interface IdWatermarkViewProps {
 }
 
 type OpacityPreset = "light" | "medium" | "dark";
+type ColorPreset = "teal" | "charcoal" | "red";
 
 const PRESETS = [
   { label: "For rental", text: "FOR RENTAL APPLICATION ONLY" },
@@ -19,6 +20,12 @@ const OPACITY_MAP: Record<OpacityPreset, number> = {
   light: 0.22,
   medium: 0.38,
   dark: 0.56,
+};
+
+const COLOR_MAP: Record<ColorPreset, { label: string; rgb: string }> = {
+  teal: { label: "Teal", rgb: "15, 118, 110" },
+  charcoal: { label: "Charcoal", rgb: "24, 32, 30" },
+  red: { label: "Red", rgb: "185, 28, 28" },
 };
 
 function todayStamp(): string {
@@ -37,6 +44,7 @@ export function IdWatermarkView({ onBack }: IdWatermarkViewProps) {
   const [watermarkText, setWatermarkText] = useState<string>(PRESETS[0].text);
   const [includeDate, setIncludeDate] = useState<boolean>(true);
   const [opacity, setOpacity] = useState<OpacityPreset>("medium");
+  const [stampColor, setStampColor] = useState<ColorPreset>("teal");
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
   const fullStamp = includeDate
@@ -55,7 +63,7 @@ export function IdWatermarkView({ onBack }: IdWatermarkViewProps) {
       ctx.rotate(-Math.PI / 6);
       const fontSize = Math.max(18, Math.round(width / 22));
       ctx.font = `700 ${fontSize}px sans-serif`;
-      ctx.fillStyle = `rgba(15, 118, 110, ${OPACITY_MAP[opacity]})`;
+      ctx.fillStyle = `rgba(${COLOR_MAP[stampColor].rgb}, ${OPACITY_MAP[opacity]})`;
       ctx.textAlign = "center";
 
       const stepY = fontSize * 3.1;
@@ -107,7 +115,7 @@ export function IdWatermarkView({ onBack }: IdWatermarkViewProps) {
       drawWatermark(canvas.width, canvas.height);
     };
     img.src = imageUrl;
-  }, [imageUrl, fullStamp, opacity]);
+  }, [imageUrl, fullStamp, opacity, stampColor]);
 
   const handleSelectPhoto = (file: File) => {
     setStatusMessage(null);
@@ -261,6 +269,36 @@ export function IdWatermarkView({ onBack }: IdWatermarkViewProps) {
             </div>
           </div>
 
+          <div className="space-y-1.5">
+            <div className="text-xs font-semibold" style={{ color: "var(--pg-text-secondary)" }}>
+              Watermark color
+            </div>
+            <div className="grid grid-cols-3 gap-2">
+              {(["teal", "charcoal", "red"] as const).map((colorKey) => {
+                const active = stampColor === colorKey;
+                return (
+                  <button
+                    key={colorKey}
+                    type="button"
+                    onClick={() => setStampColor(colorKey)}
+                    className="min-h-[40px] rounded-full text-xs font-semibold"
+                    style={{
+                      backgroundColor: active
+                        ? "var(--pg-pill-active-bg)"
+                        : "var(--pg-surface-muted)",
+                      color: active ? "var(--pg-pill-active-fg)" : "var(--pg-text-secondary)",
+                    }}
+                  >
+                    {COLOR_MAP[colorKey].label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <p className="text-[11.5px] leading-relaxed" style={{ color: "var(--pg-text-muted)" }}>
+            GPS and camera metadata are automatically removed when saving the watermarked copy.
+          </p>
         </Card>
 
         <ToggleRow

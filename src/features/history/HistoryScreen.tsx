@@ -101,7 +101,7 @@ export function HistoryScreen({
               onClick={() => onSelectEntry?.(entry)}
               className="pg-card flex w-full items-center justify-between gap-3 p-3.5 text-left transition-transform active:scale-[0.99]"
             >
-              <div className="min-w-0">
+              <div className="min-w-0 flex-1">
                 <div className="truncate text-sm font-semibold">{entry.title}</div>
                 <div className="truncate text-xs" style={{ color: "var(--pg-text-muted)" }}>
                   {entry.summary}
@@ -110,7 +110,7 @@ export function HistoryScreen({
                   {entry.category.toUpperCase()} · {formatRelativeTime(entry.createdAt)}
                 </div>
               </div>
-              <VerdictPill status={entry.verdict} />
+              <VerdictPill status={entry.verdict} compact />
             </button>
           ))}
         </div>
