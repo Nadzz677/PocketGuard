@@ -240,6 +240,9 @@ export function App() {
     const onVisible = () => {
       if (document.visibilityState === "hidden") {
         wasBackgroundedRef.current = true;
+        if (settings.app_lock && route.kind !== "onboarding") {
+          setAppLocked(true);
+        }
         return;
       }
       if (document.visibilityState === "visible") {

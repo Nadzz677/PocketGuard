@@ -84,14 +84,16 @@ fn get_settings(state: State<'_, DbState>) -> Result<HashMap<String, String>, St
 
 #[tauri::command]
 fn set_setting(state: State<'_, DbState>, key: String, value: String) -> Result<(), String> {
+    db::validate_setting(&key, &value)?;
     let conn = state.0.lock().map_err(|_| "Database lock error".to_string())?;
     db::set_setting(&conn, &key, &value).map_err(|e| e.to_string())
 }
 
 #[tauri::command]
 fn get_history(state: State<'_, DbState>, limit: Option<u32>) -> Result<Vec<HistoryEntry>, String> {
+    let safe_limit = limit.unwrap_or(50).clamp(1, 200);
     let conn = state.0.lock().map_err(|_| "Database lock error".to_string())?;
-    db::list_history(&conn, limit.unwrap_or(50)).map_err(|e| e.to_string())
+    db::list_history(&conn, safe_limit).map_err(|e| e.to_string())
 }
 
 #[tauri::command]
@@ -138,7 +140,12 @@ fn check_link(
     let result = analyze_link(&raw_url)?;
     if save_to_history.unwrap_or(true) {
         if let Ok(conn) = state.0.lock() {
-            let cat = category.as_deref().unwrap_or("links");
+            let cat = match category.as_deref() {
+                Some("qr") => "qr",
+                Some("files") => "files",
+                Some("messages") => "messages",
+                _ => "links",
+            };
             let summary = result
                 .reasons
                 .first()

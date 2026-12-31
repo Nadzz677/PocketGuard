@@ -69,10 +69,19 @@ class MainActivity : TauriActivity() {
     }
   }
 
+  @Suppress("DEPRECATION")
   override fun onWebViewCreate(webView: WebView) {
     super.onWebViewCreate(webView)
     activeWebView = webView
     webView.overScrollMode = View.OVER_SCROLL_NEVER
+    webView.settings.apply {
+      allowFileAccess = false
+      allowContentAccess = true
+      allowFileAccessFromFileURLs = false
+      allowUniversalAccessFromFileURLs = false
+      setGeolocationEnabled(false)
+      saveFormData = false
+    }
     webView.addJavascriptInterface(PocketGuardNativeBridge(this), "PocketGuardNative")
     webView.postDelayed({
       pushSafeAreaInsets()
@@ -97,11 +106,18 @@ class MainActivity : TauriActivity() {
     }
   }
 
+  private fun escapeJsonForJsEval(jsonLiteral: String): String {
+    return jsonLiteral
+      .replace("\u2028", "\\u2028")
+      .replace("\u2029", "\\u2029")
+      .replace("</", "<\\/")
+  }
+
   private fun dispatchPendingSharedText() {
     val text = pendingSharedText ?: return
     val wv = activeWebView ?: return
     pendingSharedText = null
-    val escaped = JSONObject.quote(text)
+    val escaped = escapeJsonForJsEval(JSONObject.quote(text))
     val js = "window.dispatchEvent(new CustomEvent('pocketguard:shared-text', { detail: $escaped }));"
     wv.post {
       wv.evaluateJavascript(js, null)
@@ -109,18 +125,40 @@ class MainActivity : TauriActivity() {
   }
 
   private class PocketGuardNativeBridge(private val activity: MainActivity) {
+    companion object {
+      private const val MAX_SAVE_BYTES = 25 * 1024 * 1024
+      private const val MAX_BASE64_CHARS = 36 * 1024 * 1024
+      private val ALLOWED_MIME_TYPES = setOf(
+        "image/jpeg",
+        "image/png",
+        "image/webp",
+        "application/octet-stream"
+      )
+    }
+
     @JavascriptInterface
     fun saveFile(fileName: String, mimeType: String, base64Data: String): String {
       val result = JSONObject()
       return try {
+        val normalizedMime = mimeType.trim().lowercase()
+        if (normalizedMime !in ALLOWED_MIME_TYPES) {
+          throw IllegalArgumentException("Unsupported file type.")
+        }
         val safeName = fileName
           .replace(Regex("[^A-Za-z0-9._-]"), "_")
           .trimStart('.')
+          .take(120)
           .ifBlank { "pocketguard_clean.jpg" }
         val payload = base64Data.substringAfter(",", base64Data)
+        if (payload.length > MAX_BASE64_CHARS) {
+          throw IllegalArgumentException("File exceeds 25 MB limit.")
+        }
         val bytes = Base64.decode(payload, Base64.DEFAULT)
+        if (bytes.size > MAX_SAVE_BYTES) {
+          throw IllegalArgumentException("File exceeds 25 MB limit.")
+        }
 
-        val isImage = mimeType.startsWith("image/")
+        val isImage = normalizedMime.startsWith("image/")
         val folder = if (isImage) "${Environment.DIRECTORY_PICTURES}/PocketGuard" else "${Environment.DIRECTORY_DOWNLOADS}/PocketGuard"
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -132,7 +170,7 @@ class MainActivity : TauriActivity() {
           }
           val values = ContentValues().apply {
             put(MediaStore.MediaColumns.DISPLAY_NAME, safeName)
-            put(MediaStore.MediaColumns.MIME_TYPE, mimeType)
+            put(MediaStore.MediaColumns.MIME_TYPE, normalizedMime)
             put(MediaStore.MediaColumns.RELATIVE_PATH, folder)
             put(MediaStore.MediaColumns.IS_PENDING, 1)
           }
@@ -151,6 +189,10 @@ class MainActivity : TauriActivity() {
           val dir = File(activity.getExternalFilesDir(Environment.DIRECTORY_PICTURES), "PocketGuard")
           dir.mkdirs()
           val file = File(dir, safeName)
+          val canonicalDir = dir.canonicalPath + File.separator
+          if (!file.canonicalPath.startsWith(canonicalDir)) {
+            throw SecurityException("Invalid destination path.")
+          }
           file.writeBytes(bytes)
           result.put("ok", true)
           result.put("location", file.absolutePath)
@@ -217,13 +259,15 @@ class MainActivity : TauriActivity() {
 
     @JavascriptInterface
     fun requestBiometricAuth(reason: String) {
-      PocketGuardBridge.authenticateBiometric(activity, reason) { ok, error ->
+      val safeReason = reason.trim().take(120)
+      PocketGuardBridge.authenticateBiometric(activity, safeReason) { ok, error ->
         val payload = JSONObject()
         payload.put("ok", ok)
         if (!error.isNullOrBlank()) {
-          payload.put("error", error)
+          payload.put("error", error.take(200))
         }
-        val js = "window.dispatchEvent(new CustomEvent('pocketguard:auth-result', { detail: $payload }));"
+        val safePayload = activity.escapeJsonForJsEval(payload.toString())
+        val js = "window.dispatchEvent(new CustomEvent('pocketguard:auth-result', { detail: $safePayload }));"
         activity.activeWebView?.post {
           activity.activeWebView?.evaluateJavascript(js, null)
         }

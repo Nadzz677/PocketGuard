@@ -123,6 +123,31 @@ pub fn get_all_settings(conn: &Connection) -> Result<HashMap<String, String>> {
     Ok(map)
 }
 
+pub fn validate_setting(key: &str, value: &str) -> std::result::Result<(), String> {
+    if !DEFAULT_SETTINGS.iter().any(|(allowed, _)| *allowed == key) {
+        return Err("Unknown setting key.".to_string());
+    }
+    if value.len() > 64 {
+        return Err("Setting value is too long.".to_string());
+    }
+    match key {
+        "theme" => {
+            if matches!(value, "system" | "light" | "dark") {
+                Ok(())
+            } else {
+                Err("Invalid theme setting value.".to_string())
+            }
+        }
+        _ => {
+            if matches!(value, "true" | "false") {
+                Ok(())
+            } else {
+                Err("Invalid boolean setting value.".to_string())
+            }
+        }
+    }
+}
+
 pub fn set_setting(conn: &Connection, key: &str, value: &str) -> Result<()> {
     conn.execute(
         "INSERT INTO app_settings (key, value) VALUES (?1, ?2)
@@ -305,5 +330,21 @@ mod tests {
         let checklist = list_checklist(&conn).expect("list checklist");
         let email = checklist.iter().find(|i| i.id == "email_2fa").expect("email_2fa");
         assert!(email.completed);
+    }
+
+    #[test]
+    fn validate_setting_enforces_allowlist_and_value_bounds() {
+        assert!(validate_setting("theme", "system").is_ok());
+        assert!(validate_setting("theme", "light").is_ok());
+        assert!(validate_setting("theme", "dark").is_ok());
+        assert!(validate_setting("app_lock", "true").is_ok());
+        assert!(validate_setting("screen_privacy", "false").is_ok());
+
+        // Reject unknown keys, SQLi attempts, invalid enum values, and oversized strings
+        assert!(validate_setting("injected_key", "true").is_err());
+        assert!(validate_setting("theme; DROP TABLE app_settings;--", "dark").is_err());
+        assert!(validate_setting("theme", "neon").is_err());
+        assert!(validate_setting("app_lock", "yes").is_err());
+        assert!(validate_setting("theme", &"a".repeat(128)).is_err());
     }
 }

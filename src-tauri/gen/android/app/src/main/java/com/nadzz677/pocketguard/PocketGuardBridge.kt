@@ -34,10 +34,14 @@ import java.util.Locale
  */
 object PocketGuardBridge {
 
+    private const val MAX_SHARED_TEXT_CHARS = 16_384
+    private val VALID_PACKAGE_NAME = Regex("^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z0-9_]+)+$")
+
     fun extractSharedText(intent: Intent?): String? {
         if (intent?.action != Intent.ACTION_SEND) return null
         if (intent.type?.startsWith("text/") != true) return null
-        return intent.getStringExtra(Intent.EXTRA_TEXT)
+        val raw = intent.getStringExtra(Intent.EXTRA_TEXT) ?: return null
+        return raw.trim().take(MAX_SHARED_TEXT_CHARS).ifEmpty { null }
     }
 
     private fun monthsSincePatch(patch: String): Int {
@@ -365,9 +369,10 @@ object PocketGuardBridge {
             "developer" -> Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)
             "system_update" -> Intent("android.settings.SYSTEM_UPDATE_SETTINGS")
             "app_details" -> {
-                if (!packageName.isNullOrBlank()) {
+                val safePkg = packageName?.trim()
+                if (!safePkg.isNullOrBlank() && safePkg.length <= 128 && VALID_PACKAGE_NAME.matches(safePkg)) {
                     Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
-                        data = Uri.parse("package:$packageName")
+                        data = Uri.parse("package:$safePkg")
                     }
                 } else {
                     Intent(Settings.ACTION_APPLICATION_SETTINGS)

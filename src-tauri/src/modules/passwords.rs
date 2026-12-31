@@ -211,9 +211,14 @@ pub async fn check_password_breach_online(password: &str) -> Result<BreachCheckR
     }
 
     let (prefix, suffix) = sha1_kanon_parts(password);
+    if prefix.len() != 5 || !prefix.bytes().all(|b| b.is_ascii_hexdigit()) {
+        return Err("Could not prepare k-anonymity prefix.".to_string());
+    }
     let url = format!("https://api.pwnedpasswords.com/range/{}", prefix);
 
     let client = reqwest::Client::builder()
+        .https_only(true)
+        .redirect(reqwest::redirect::Policy::none())
         .timeout(Duration::from_secs(10))
         .user_agent("PocketGuard/0.1 (local-first Android security toolbox)")
         .build()
