@@ -40,8 +40,6 @@ object PocketGuardBridge {
         return intent.getStringExtra(Intent.EXTRA_TEXT)
     }
 
-    fun isSafSupported(): Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
-
     private fun monthsSincePatch(patch: String): Int {
         return try {
             val fmt = SimpleDateFormat("yyyy-MM-dd", Locale.US)

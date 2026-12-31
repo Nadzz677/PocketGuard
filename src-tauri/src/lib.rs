@@ -1,5 +1,7 @@
 pub mod db;
 pub mod modules;
+#[cfg(test)]
+mod stress_tests;
 
 use base64::{engine::general_purpose::STANDARD as BASE64, Engine as _};
 use db::{ChecklistItem, DbState, HistoryEntry};

@@ -330,9 +330,11 @@ fn collect_permission_token(token: &str, out: &mut BTreeSet<String>) {
         let candidate = &token[pos..];
         let trimmed: String = candidate
             .chars()
+            .take(128)
             .take_while(|c| c.is_ascii_alphanumeric() || *c == '.' || *c == '_')
             .collect();
         if trimmed.len() > "android.permission.".len()
+            && trimmed.len() < 128
             && trimmed
                 .rsplit('.')
                 .next()

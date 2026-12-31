@@ -1,5 +1,5 @@
 import { Search, Trash2 } from "lucide-react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Card, ConfirmDialog, VerdictPill } from "../../components/ui";
 import type { HistoryEntry } from "../../lib/tauri";
 import { formatRelativeTime } from "../home/HomeScreen";
@@ -39,24 +39,27 @@ export function HistoryScreen({
   const [activeFilter, setActiveFilter] = useState<(typeof FILTERS)[number]>("All");
   const [confirmOpen, setConfirmOpen] = useState(false);
 
-  const filtered = entries.filter((item) => {
-    const matchFilter =
-      activeFilter === "All" || item.category.toLowerCase() === activeFilter.toLowerCase();
-    const matchQuery =
-      !query.trim() ||
-      item.title.toLowerCase().includes(query.toLowerCase()) ||
-      item.summary.toLowerCase().includes(query.toLowerCase());
-    return matchFilter && matchQuery;
-  });
+  const { filteredCount, groups } = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    const filtered = entries.filter((item) => {
+      const matchFilter =
+        activeFilter === "All" || item.category.toLowerCase() === activeFilter.toLowerCase();
+      const matchQuery =
+        !q ||
+        item.title.toLowerCase().includes(q) ||
+        item.summary.toLowerCase().includes(q);
+      return matchFilter && matchQuery;
+    });
 
-  const groups: Array<{ label: DateGroup; items: HistoryEntry[] }> = (
-    ["TODAY", "YESTERDAY", "EARLIER"] as DateGroup[]
-  )
-    .map((label) => ({
-      label,
-      items: filtered.filter((entry) => resolveDateGroup(entry.createdAt) === label),
-    }))
-    .filter((g) => g.items.length > 0);
+    const grouped = (["TODAY", "YESTERDAY", "EARLIER"] as DateGroup[])
+      .map((label) => ({
+        label,
+        items: filtered.filter((entry) => resolveDateGroup(entry.createdAt) === label),
+      }))
+      .filter((g) => g.items.length > 0);
+
+    return { filteredCount: filtered.length, groups: grouped };
+  }, [entries, activeFilter, query]);
 
   return (
     <div className="pg-safe-top pg-safe-bottom-scroll mx-auto w-full max-w-[430px] space-y-4 px-5">
@@ -108,7 +111,7 @@ export function HistoryScreen({
         })}
       </div>
 
-      {filtered.length === 0 ? (
+      {filteredCount === 0 ? (
         <Card className="py-10 text-center">
           <p className="text-sm font-semibold">
             {entries.length === 0 ? "No saved checks yet" : "No matching checks"}

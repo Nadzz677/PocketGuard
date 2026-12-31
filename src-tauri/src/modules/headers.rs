@@ -208,20 +208,6 @@ pub fn analyze_headers(raw_headers: &str) -> Result<HeaderCheckResult, String> {
     })
 }
 
-pub fn analyze_headers_stub(raw_headers: &str) -> HeaderCheckResult {
-    analyze_headers(raw_headers).unwrap_or_else(|_| HeaderCheckResult {
-        verdict: "careful".to_string(),
-        from_domain: String::new(),
-        reply_to_domain: None,
-        spf_status: "missing".to_string(),
-        dkim_status: "missing".to_string(),
-        dmarc_status: "missing".to_string(),
-        reply_to_mismatch: false,
-        checks: Vec::new(),
-        summary: "Please paste raw email headers.".to_string(),
-    })
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;

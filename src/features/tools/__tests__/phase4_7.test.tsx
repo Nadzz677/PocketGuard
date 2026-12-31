@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { VerdictPill } from "../../../components/ui";
 import { IdWatermarkView } from "../IdWatermarkView";
@@ -25,8 +25,12 @@ describe("Phase 4.7 Tool Upgrades, Unified Directory & Compact VerdictPill", () 
     expect(screen.queryByText("Password generator")).not.toBeInTheDocument();
   });
 
-  it("supports offline password strength testing tab in PasswordGeneratorView", () => {
+  it("supports offline password strength testing tab in PasswordGeneratorView", async () => {
     render(<PasswordGeneratorView onBack={vi.fn()} />);
+
+    await waitFor(() => {
+      expect((screen.getByTestId("generated-password").textContent ?? "").length).toBeGreaterThan(0);
+    });
 
     fireEvent.click(screen.getByRole("button", { name: /Test strength/i }));
     const input = screen.getByLabelText(/Test your own password offline/i);

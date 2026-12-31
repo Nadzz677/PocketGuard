@@ -394,19 +394,6 @@ pub fn analyze_link(raw_input: &str) -> Result<LinkCheckResult, String> {
     })
 }
 
-/// Kept for backwards compatibility with Phase 1 tests.
-pub fn analyze_link_stub(raw_input: &str) -> LinkCheckResult {
-    analyze_link(raw_input).unwrap_or_else(|_| LinkCheckResult {
-        normalized_url: raw_input.trim().to_string(),
-        cleaned_url: raw_input.trim().to_string(),
-        host: String::new(),
-        removed_params: Vec::new(),
-        verdict: "careful".to_string(),
-        reasons: vec!["Could not parse this link.".to_string()],
-        lookalike: None,
-    })
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;

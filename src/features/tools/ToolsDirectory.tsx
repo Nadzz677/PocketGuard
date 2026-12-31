@@ -1,5 +1,5 @@
 import { ChevronRight, Search, X } from "lucide-react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Card } from "../../components/ui";
 import type { ToolCategory, ToolId } from "../../types/navigation";
 import { TOOLS_CATALOG, type ToolDefinition } from "./toolsCatalog";
@@ -25,22 +25,24 @@ export function ToolsDirectory({ onOpenTool }: ToolsDirectoryProps) {
   const [filter, setFilter] = useState<ToolCategory>("all");
   const [query, setQuery] = useState("");
 
-  const q = query.trim().toLowerCase();
-  const matchesQuery = (tool: ToolDefinition) => {
-    if (!q) return true;
-    return (
-      tool.title.toLowerCase().includes(q) ||
-      tool.subtitle.toLowerCase().includes(q) ||
-      (tool.keywords?.some((kw) => kw.toLowerCase().includes(q)) ?? false)
-    );
-  };
+  const visibleSections = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    const matchesQuery = (tool: ToolDefinition) => {
+      if (!q) return true;
+      return (
+        tool.title.toLowerCase().includes(q) ||
+        tool.subtitle.toLowerCase().includes(q) ||
+        (tool.keywords?.some((kw) => kw.toLowerCase().includes(q)) ?? false)
+      );
+    };
 
-  const visibleSections = SECTIONS.filter((sec) => filter === "all" || filter === sec.id)
-    .map((sec) => ({
-      ...sec,
-      tools: TOOLS_CATALOG.filter((t) => t.section === sec.id && matchesQuery(t)),
-    }))
-    .filter((sec) => sec.tools.length > 0);
+    return SECTIONS.filter((sec) => filter === "all" || filter === sec.id)
+      .map((sec) => ({
+        ...sec,
+        tools: TOOLS_CATALOG.filter((t) => t.section === sec.id && matchesQuery(t)),
+      }))
+      .filter((sec) => sec.tools.length > 0);
+  }, [filter, query]);
 
   const renderToolRow = (tool: ToolDefinition) => {
     const Icon = tool.icon;

@@ -225,15 +225,6 @@ pub fn analyze_message(raw_text: &str) -> Result<MessageCheckResult, String> {
     })
 }
 
-pub fn analyze_message_stub(text: &str) -> MessageCheckResult {
-    analyze_message(text).unwrap_or_else(|_| MessageCheckResult {
-        verdict: "safe".to_string(),
-        signals: Vec::new(),
-        links_found: Vec::new(),
-        summary: "Please paste a message to check.".to_string(),
-    })
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
