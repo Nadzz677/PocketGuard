@@ -15,6 +15,7 @@ export function ExitConfirmDialog({ open, onStay, onExit }: ExitConfirmDialogPro
       cancelLabel="Stay"
       confirmLabel="Exit"
       destructive
+      icon="exit"
       onCancel={onStay}
       onConfirm={onExit}
     />

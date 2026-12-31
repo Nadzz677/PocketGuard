@@ -114,4 +114,26 @@ describe("Phase 5 Settings Remaster, Privacy Receipt, App Lock & History Groupin
     expect(onDelete).toHaveBeenCalledTimes(1);
     expect(onClose).toHaveBeenCalledTimes(1);
   });
+
+  it("cancels ConfirmDialog when tapping the backdrop outside the card", () => {
+    const onCancel = vi.fn();
+    render(
+      <SettingsScreen
+        settings={DEFAULT_APP_SETTINGS}
+        historyCount={2}
+        onUpdateSetting={vi.fn()}
+        onClearHistory={onCancel}
+        onResetAllData={vi.fn()}
+        onReplayTour={vi.fn()}
+        onOpenTrustPage={vi.fn()}
+      />
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /Clear check history/i }));
+    expect(screen.getByText("Clear check history?")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId("confirm-backdrop"));
+    expect(screen.queryByText("Clear check history?")).not.toBeInTheDocument();
+    expect(onCancel).not.toHaveBeenCalled();
+  });
 });
