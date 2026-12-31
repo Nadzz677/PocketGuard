@@ -107,9 +107,11 @@ export function FileInspectorView({ onBack, onHistoryUpdated }: FileInspectorVie
       const cleaned = await cleanPhotoMetaOffline(inspection.fileName, selectedBase64, {
         randomizeFilename: filenameRandomized,
         randomizeGps,
+        preferredFileName: customOutputName.trim() || undefined,
         saveToHistory: true,
       });
-      const finalName = customOutputName.trim() || cleaned.suggestedFileName;
+      const finalName = cleaned.suggestedFileName;
+      setCustomOutputName(finalName);
       const saved = await saveCleanFileToDevice(finalName, cleaned.mimeType, cleaned.cleanedBase64);
       onHistoryUpdated();
 
@@ -173,13 +175,19 @@ export function FileInspectorView({ onBack, onHistoryUpdated }: FileInspectorVie
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            className="flex w-full items-center gap-3.5 rounded-2xl border border-dashed p-3.5 text-left transition-colors"
+            className="flex w-full items-center gap-3.5 rounded-2xl border border-dashed p-3.5 text-left transition-transform active:scale-[0.99]"
             style={{
               borderColor: "var(--pg-input-border)",
-              backgroundColor: "var(--pg-input-bg)",
+              backgroundColor: "var(--pg-surface-muted)",
             }}
           >
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#E6F2F0] text-[#0F766E]">
+            <div
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl"
+              style={{
+                backgroundColor: "var(--pg-accent-soft)",
+                color: "var(--pg-accent)",
+              }}
+            >
               <Upload size={20} strokeWidth={1.75} />
             </div>
             <div className="min-w-0 flex-1">
@@ -192,8 +200,27 @@ export function FileInspectorView({ onBack, onHistoryUpdated }: FileInspectorVie
             </div>
           </button>
 
+          {!inspection && (
+            <div className="flex flex-wrap gap-1.5">
+              {["JPG / PNG / WebP", "Android APK", "PDF", "ZIP"].map((fmt) => (
+                <span
+                  key={fmt}
+                  className="rounded-full px-2.5 py-1 text-[11px] font-medium"
+                  style={{
+                    backgroundColor: "var(--pg-surface-muted)",
+                    color: "var(--pg-text-muted)",
+                  }}
+                >
+                  {fmt}
+                </span>
+              ))}
+            </div>
+          )}
+
           {busy && (
-            <p className="text-xs font-medium text-[#0F766E]">Checking file offline...</p>
+            <p className="text-xs font-medium" style={{ color: "var(--pg-accent)" }}>
+              Checking file offline...
+            </p>
           )}
           {error && (
             <p className="text-xs font-medium" style={{ color: "var(--pg-suspicious-fg)" }}>
@@ -225,7 +252,7 @@ export function FileInspectorView({ onBack, onHistoryUpdated }: FileInspectorVie
                   style={{ backgroundColor: "var(--pg-surface-muted)" }}
                 >
                   <div className="text-[11px]" style={{ color: "var(--pg-text-muted)" }}>
-                    Header
+                    Real file type
                   </div>
                   <div className="mt-0.5 text-xs font-bold">
                     {inspection.typeMatchesExtension ? "Matches" : "Mismatch"}
@@ -247,7 +274,7 @@ export function FileInspectorView({ onBack, onHistoryUpdated }: FileInspectorVie
                   style={{ backgroundColor: "var(--pg-surface-muted)" }}
                 >
                   <div className="text-[11px]" style={{ color: "var(--pg-text-muted)" }}>
-                    APK perms
+                    App perms
                   </div>
                   <div className="mt-0.5 text-xs font-bold">
                     {inspection.isApk ? inspection.permissions.length : "None"}
@@ -272,8 +299,8 @@ export function FileInspectorView({ onBack, onHistoryUpdated }: FileInspectorVie
                     onClick={() => setActiveTab(tab.id)}
                     className="min-h-[42px] rounded-full text-xs font-semibold transition-colors"
                     style={{
-                      backgroundColor: active ? "var(--pg-charcoal)" : "var(--pg-surface)",
-                      color: active ? "#FFFFFF" : "var(--pg-text-secondary)",
+                      backgroundColor: active ? "var(--pg-pill-active-bg)" : "var(--pg-surface)",
+                      color: active ? "var(--pg-pill-active-fg)" : "var(--pg-text-secondary)",
                       border: active ? "none" : "1px solid var(--pg-border)",
                     }}
                   >
@@ -387,8 +414,11 @@ export function FileInspectorView({ onBack, onHistoryUpdated }: FileInspectorVie
                         <button
                           type="button"
                           onClick={handleRandomizeFilename}
-                          className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border px-3 text-xs font-semibold text-[#0F766E]"
-                          style={{ borderColor: "var(--pg-border)" }}
+                          className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition-transform active:scale-95"
+                          style={{
+                            borderColor: "var(--pg-border)",
+                            color: "var(--pg-accent)",
+                          }}
                         >
                           <Shuffle size={14} strokeWidth={1.75} />
                           Randomize
@@ -426,7 +456,13 @@ export function FileInspectorView({ onBack, onHistoryUpdated }: FileInspectorVie
                   </>
                 ) : (
                   <Card className="flex items-center gap-3">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#E6F2F0] text-[#0F766E]">
+                    <div
+                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
+                      style={{
+                        backgroundColor: "var(--pg-accent-soft)",
+                        color: "var(--pg-accent)",
+                      }}
+                    >
                       <ImageIcon size={20} strokeWidth={1.75} />
                     </div>
                     <p className="text-xs leading-relaxed" style={{ color: "var(--pg-text-muted)" }}>
@@ -478,7 +514,13 @@ export function FileInspectorView({ onBack, onHistoryUpdated }: FileInspectorVie
                   )
                 ) : (
                   <div className="flex items-center gap-3">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#E6F2F0] text-[#0F766E]">
+                    <div
+                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
+                      style={{
+                        backgroundColor: "var(--pg-accent-soft)",
+                        color: "var(--pg-accent)",
+                      }}
+                    >
                       <FileSearch size={20} strokeWidth={1.75} />
                     </div>
                     <p className="text-xs leading-relaxed" style={{ color: "var(--pg-text-muted)" }}>

@@ -45,7 +45,7 @@ describe("Phase 2 Core Link, QR & Message Checks", () => {
 
     await user.click(screen.getByRole("button", { name: "Check headers offline" }));
     expect(await screen.findByText("Reply-To mismatch")).toBeInTheDocument();
-    expect(screen.getByText("DKIM signature")).toBeInTheDocument();
+    expect(screen.getByText("Tamper seal (DKIM)")).toBeInTheDocument();
     expect(screen.getByText("Be careful")).toBeInTheDocument();
   });
 

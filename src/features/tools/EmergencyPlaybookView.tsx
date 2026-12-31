@@ -141,7 +141,11 @@ export function EmergencyPlaybookView({ onBack, onOpenTool }: EmergencyPlaybookV
       <div className="space-y-3 px-5 pt-2">
         <ExplainerBox text="Pick what happened below and follow the steps in order. Stay calm, move fast, and lock down your main accounts first." />
 
-        <div className="flex gap-2 overflow-x-auto pb-1" role="tablist" aria-label="Emergency scenarios">
+        <div
+          className="pg-no-scrollbar flex gap-2 overflow-x-auto pb-1"
+          role="tablist"
+          aria-label="Emergency scenarios"
+        >
           {SCENARIOS.map((scenario) => {
             const active = scenario.id === activeScenario.id;
             return (
@@ -151,10 +155,10 @@ export function EmergencyPlaybookView({ onBack, onOpenTool }: EmergencyPlaybookV
                 role="tab"
                 aria-selected={active}
                 onClick={() => setActiveId(scenario.id)}
-                className="min-h-[38px] shrink-0 rounded-full px-3.5 text-xs font-semibold transition-colors"
+                className="min-h-[40px] shrink-0 rounded-full px-3.5 text-xs font-semibold transition-colors"
                 style={{
-                  backgroundColor: active ? "var(--pg-charcoal)" : "var(--pg-surface)",
-                  color: active ? "#FFFFFF" : "var(--pg-text-secondary)",
+                  backgroundColor: active ? "var(--pg-pill-active-bg)" : "var(--pg-surface)",
+                  color: active ? "var(--pg-pill-active-fg)" : "var(--pg-text-secondary)",
                   border: active ? "none" : "1px solid var(--pg-border)",
                 }}
               >

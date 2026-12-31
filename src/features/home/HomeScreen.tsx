@@ -8,7 +8,7 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { Card, VerdictPill } from "../../components/ui";
-import type { DeviceCheckupReport, HistoryEntry } from "../../lib/tauri";
+import { readFromClipboard, type DeviceCheckupReport, type HistoryEntry } from "../../lib/tauri";
 import type { ToolId } from "../../types/navigation";
 
 interface HomeScreenProps {
@@ -17,6 +17,7 @@ interface HomeScreenProps {
   onQuickCheck: (value: string) => void;
   onOpenTool: (toolId: ToolId) => void;
   onOpenHistory: () => void;
+  onInspectHistoryEntry?: (entry: HistoryEntry) => void;
 }
 
 const CORE_TILES: Array<{
@@ -31,12 +32,30 @@ const CORE_TILES: Array<{
   { id: "wifi-checkup", label: "Wi-Fi check", icon: Wifi, accent: "#15803D" },
 ];
 
+export function formatRelativeTime(createdAt: string): string {
+  if (!createdAt) return "Recently";
+  const iso = createdAt.includes("T") ? createdAt : `${createdAt.replace(" ", "T")}Z`;
+  const ms = Date.parse(iso);
+  if (Number.isNaN(ms)) return createdAt;
+  const diffSec = Math.max(0, Math.floor((Date.now() - ms) / 1000));
+  if (diffSec < 60) return "Just now";
+  const diffMin = Math.floor(diffSec / 60);
+  if (diffMin < 60) return `${diffMin}m ago`;
+  const diffHr = Math.floor(diffMin / 60);
+  if (diffHr < 24) return `${diffHr}h ago`;
+  const diffDay = Math.floor(diffHr / 24);
+  if (diffDay === 1) return "Yesterday";
+  if (diffDay < 7) return `${diffDay}d ago`;
+  return new Date(ms).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+}
+
 export function HomeScreen({
   history,
   checkup,
   onQuickCheck,
   onOpenTool,
   onOpenHistory,
+  onInspectHistoryEntry,
 }: HomeScreenProps) {
   const [quickInput, setQuickInput] = useState("");
   const recent = history.slice(0, 3);
@@ -46,6 +65,12 @@ export function HomeScreen({
     if (!quickInput.trim()) return;
     onQuickCheck(quickInput.trim());
     setQuickInput("");
+  };
+
+  const handleQuickPaste = async () => {
+    const text = (await readFromClipboard()).trim();
+    if (!text) return;
+    onQuickCheck(text);
   };
 
   return (
@@ -72,12 +97,25 @@ export function HomeScreen({
           aria-label="Paste link or message to check"
           className="w-full bg-transparent text-sm outline-none"
         />
-        {quickInput.trim() && (
+        {quickInput.trim() ? (
           <button
             type="submit"
-            className="min-h-[36px] shrink-0 rounded-full bg-[#18201E] px-3.5 text-xs font-semibold text-white"
+            className="min-h-[36px] shrink-0 rounded-full px-3.5 text-xs font-semibold transition-transform active:scale-95"
+            style={{
+              backgroundColor: "var(--pg-btn-primary-bg)",
+              color: "var(--pg-btn-primary-fg)",
+            }}
           >
             Check
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={() => void handleQuickPaste()}
+            className="min-h-[36px] shrink-0 rounded-full px-3 text-xs font-semibold transition-transform active:scale-95"
+            style={{ color: "var(--pg-accent)" }}
+          >
+            Paste
           </button>
         )}
       </form>
@@ -116,7 +154,7 @@ export function HomeScreen({
         <button
           type="button"
           onClick={() => onOpenTool("wifi-checkup")}
-          className="pg-card flex flex-1 flex-col justify-between p-4 text-left"
+          className="pg-card flex flex-1 flex-col justify-between p-4 text-left transition-transform active:scale-[0.99]"
         >
           <div>
             <div className="text-[15px] font-semibold">Phone checkup</div>
@@ -124,7 +162,10 @@ export function HomeScreen({
               {checkup.headline}
             </div>
           </div>
-          <div className="mt-2 inline-flex items-center gap-0.5 text-xs font-semibold text-[#0F766E]">
+          <div
+            className="mt-2 inline-flex items-center gap-0.5 text-xs font-semibold"
+            style={{ color: "var(--pg-accent)" }}
+          >
             Review
             <ChevronRight className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
           </div>
@@ -137,7 +178,8 @@ export function HomeScreen({
           <button
             type="button"
             onClick={onOpenHistory}
-            className="inline-flex min-h-[36px] items-center gap-0.5 text-xs font-semibold text-[#0F766E]"
+            className="inline-flex min-h-[36px] items-center gap-0.5 text-xs font-semibold"
+            style={{ color: "var(--pg-accent)" }}
           >
             See all
             <ChevronRight className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
@@ -153,15 +195,20 @@ export function HomeScreen({
           </Card>
         ) : (
           recent.map((item) => (
-            <Card key={item.id} padding="sm" className="flex items-center justify-between gap-3">
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => onInspectHistoryEntry?.(item)}
+              className="pg-card flex w-full items-center justify-between gap-3 p-3.5 text-left transition-transform active:scale-[0.99]"
+            >
               <div className="min-w-0">
                 <div className="truncate text-sm font-semibold">{item.title}</div>
                 <div className="truncate text-xs" style={{ color: "var(--pg-text-muted)" }}>
-                  {item.summary}
+                  {item.summary} · {formatRelativeTime(item.createdAt)}
                 </div>
               </div>
               <VerdictPill status={item.verdict} />
-            </Card>
+            </button>
           ))
         )}
       </section>

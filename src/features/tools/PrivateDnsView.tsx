@@ -116,7 +116,8 @@ export function PrivateDnsView({ onBack }: PrivateDnsViewProps) {
                   <button
                     type="button"
                     onClick={() => void handleCopy(provider.hostname)}
-                    className="inline-flex min-h-[34px] shrink-0 items-center gap-1 rounded-full px-2.5 text-xs font-semibold text-[#0F766E]"
+                    className="inline-flex min-h-[38px] shrink-0 items-center gap-1 rounded-full px-2.5 text-xs font-semibold transition-transform active:scale-95"
+                    style={{ color: "var(--pg-accent)" }}
                   >
                     {isCopied ? <Check size={14} strokeWidth={1.75} /> : <Copy size={14} strokeWidth={1.75} />}
                     {isCopied ? "Copied" : "Copy"}
@@ -134,7 +135,13 @@ export function PrivateDnsView({ onBack }: PrivateDnsViewProps) {
           <ol className="space-y-2">
             {SETUP_STEPS.map((step, index) => (
               <li key={step} className="flex items-start gap-2.5 text-xs leading-relaxed">
-                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#E6F2F0] text-[11px] font-bold text-[#0F766E]">
+                <span
+                  className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-bold"
+                  style={{
+                    backgroundColor: "var(--pg-accent-soft)",
+                    color: "var(--pg-accent)",
+                  }}
+                >
                   {index + 1}
                 </span>
                 <span style={{ color: "var(--pg-text-secondary)" }}>{step}</span>

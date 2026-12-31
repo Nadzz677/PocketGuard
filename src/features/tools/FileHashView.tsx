@@ -113,13 +113,19 @@ export function FileHashView({ onBack, onHistoryUpdated }: FileHashViewProps) {
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            className="flex w-full items-center gap-3.5 rounded-2xl border border-dashed p-3.5 text-left"
+            className="flex w-full items-center gap-3.5 rounded-2xl border border-dashed p-3.5 text-left transition-transform active:scale-[0.99]"
             style={{
               borderColor: "var(--pg-input-border)",
-              backgroundColor: "var(--pg-input-bg)",
+              backgroundColor: "var(--pg-surface-muted)",
             }}
           >
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#E6F2F0] text-[#0F766E]">
+            <div
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl"
+              style={{
+                backgroundColor: "var(--pg-accent-soft)",
+                color: "var(--pg-accent)",
+              }}
+            >
               {fileName ? <FileCheck2 size={20} strokeWidth={1.75} /> : <Upload size={20} strokeWidth={1.75} />}
             </div>
             <div className="min-w-0 flex-1">
@@ -141,7 +147,8 @@ export function FileHashView({ onBack, onHistoryUpdated }: FileHashViewProps) {
                 <button
                   type="button"
                   onClick={() => void handleCopyComputed()}
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#0F766E]"
+                  className="inline-flex items-center gap-1 text-xs font-semibold"
+                  style={{ color: "var(--pg-accent)" }}
                 >
                   {copied ? <Check size={13} strokeWidth={1.75} /> : <Copy size={13} strokeWidth={1.75} />}
                   {copied ? "Copied" : "Copy"}
@@ -169,7 +176,11 @@ export function FileHashView({ onBack, onHistoryUpdated }: FileHashViewProps) {
                   Clear
                 </button>
               )}
-              <button type="button" onClick={() => void handlePaste()} className="text-[#0F766E]">
+              <button
+                type="button"
+                onClick={() => void handlePaste()}
+                style={{ color: "var(--pg-accent)" }}
+              >
                 Paste
               </button>
             </div>
@@ -213,6 +224,23 @@ export function FileHashView({ onBack, onHistoryUpdated }: FileHashViewProps) {
             <p className="text-xs leading-relaxed" style={{ color: "var(--pg-text-secondary)" }}>
               {result.summary}
             </p>
+            {result.validExpected && !result.matches && (
+              <div
+                className="space-y-1 rounded-xl p-2.5 font-mono text-[11px]"
+                style={{ backgroundColor: "var(--pg-surface-muted)" }}
+              >
+                <div>
+                  <span style={{ color: "var(--pg-text-muted)" }}>File starts: </span>
+                  <span className="font-bold">{result.computedSha256.slice(0, 12)}...</span>
+                </div>
+                <div>
+                  <span style={{ color: "var(--pg-text-muted)" }}>Expected: </span>
+                  <span className="font-bold" style={{ color: "var(--pg-suspicious-fg)" }}>
+                    {result.expectedSha256.slice(0, 12)}...
+                  </span>
+                </div>
+              </div>
+            )}
           </Card>
         )}
       </div>

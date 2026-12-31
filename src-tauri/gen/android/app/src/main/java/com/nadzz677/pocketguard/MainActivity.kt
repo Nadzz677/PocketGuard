@@ -180,15 +180,19 @@ class MainActivity : TauriActivity() {
 
     @JavascriptInterface
     fun openSettings(target: String, packageName: String): Boolean {
-      var opened = false
       activity.runOnUiThread {
-        opened = PocketGuardBridge.openAndroidSettings(
+        PocketGuardBridge.openAndroidSettings(
           activity,
           target,
           packageName.ifBlank { null }
         )
       }
       return true
+    }
+
+    @JavascriptInterface
+    fun setTorch(enabled: Boolean): Boolean {
+      return PocketGuardBridge.setTorchMode(activity, enabled)
     }
   }
 }

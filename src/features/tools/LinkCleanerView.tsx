@@ -107,7 +107,7 @@ export function LinkCleanerView({
                   Clear
                 </button>
               )}
-              <button type="button" onClick={handlePaste} className="text-[#0F766E]">
+              <button type="button" onClick={handlePaste} style={{ color: "var(--pg-accent)" }}>
                 Paste
               </button>
             </div>
@@ -116,7 +116,11 @@ export function LinkCleanerView({
           <textarea
             rows={3}
             value={rawUrl}
-            onChange={(e) => setRawUrl(e.target.value)}
+            onChange={(e) => {
+              setRawUrl(e.target.value);
+              setResult(null);
+              setError(null);
+            }}
             placeholder="Paste a link with tracking tags..."
             className="pg-input-well w-full resize-none p-3 text-xs leading-relaxed outline-none"
           />
@@ -142,8 +146,11 @@ export function LinkCleanerView({
                 {result.removedParams.map((tag) => (
                   <span
                     key={tag}
-                    className="rounded-full px-3 py-1 text-xs font-semibold text-[#0F766E]"
-                    style={{ backgroundColor: "var(--pg-accent-soft)" }}
+                    className="rounded-full px-3 py-1 text-xs font-semibold"
+                    style={{
+                      backgroundColor: "var(--pg-accent-soft)",
+                      color: "var(--pg-accent)",
+                    }}
                   >
                     {tag}
                   </span>
@@ -163,7 +170,7 @@ export function LinkCleanerView({
             </div>
             <Card padding="sm" className="space-y-1">
               <div className="break-all text-sm font-semibold">{result.cleanedUrl}</div>
-              <div className="text-xs font-medium text-[#15803D]">
+              <div className="text-xs font-medium" style={{ color: "var(--pg-safe-fg)" }}>
                 Ready to share without tracking
               </div>
             </Card>

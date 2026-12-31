@@ -9,7 +9,9 @@ use modules::files::{
 use modules::headers::{analyze_headers, HeaderCheckResult};
 use modules::links::{analyze_link, LinkCheckResult};
 use modules::messages::{analyze_message, MessageCheckResult};
-use modules::metadata::{inspect_photo_metadata, strip_photo_metadata, PhotoMetadataReport};
+use modules::metadata::{
+    inspect_photo_metadata, strip_photo_metadata_with_name, PhotoMetadataReport,
+};
 use modules::passwords::{
     check_password_breach_online, generate_password_local, BreachCheckResult, GeneratedPassword,
     PasswordOptions,
@@ -228,10 +230,17 @@ fn clean_photo_meta(
     base64_data: String,
     randomize_filename: bool,
     randomize_gps: bool,
+    preferred_file_name: Option<String>,
     save_to_history: Option<bool>,
 ) -> Result<CleanPhotoIpcResult, String> {
     let bytes = decode_ipc_base64(&base64_data)?;
-    let output = strip_photo_metadata(&file_name, &bytes, randomize_filename, randomize_gps)?;
+    let output = strip_photo_metadata_with_name(
+        &file_name,
+        &bytes,
+        randomize_filename,
+        randomize_gps,
+        preferred_file_name.as_deref(),
+    )?;
     if save_to_history.unwrap_or(true) {
         if let Ok(conn) = state.0.lock() {
             let _ = db::insert_history(

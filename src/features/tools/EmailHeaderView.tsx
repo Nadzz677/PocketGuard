@@ -89,7 +89,7 @@ export function EmailHeaderView({ onBack, onHistoryUpdated }: EmailHeaderViewPro
                   Clear
                 </button>
               )}
-              <button type="button" onClick={handlePaste} className="text-[#0F766E]">
+              <button type="button" onClick={handlePaste} style={{ color: "var(--pg-accent)" }}>
                 Paste
               </button>
             </div>
@@ -106,17 +106,34 @@ export function EmailHeaderView({ onBack, onHistoryUpdated }: EmailHeaderViewPro
           <button
             type="button"
             onClick={() => setShowHowTo((v) => !v)}
-            className="inline-flex items-center gap-1 text-xs font-semibold text-[#0F766E]"
+            className="inline-flex items-center gap-1 text-xs font-semibold"
+            style={{ color: "var(--pg-accent)" }}
           >
             <span>How to find email headers</span>
             {showHowTo ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
           </button>
 
           {showHowTo && (
-            <p className="text-xs leading-relaxed" style={{ color: "var(--pg-text-muted)" }}>
-              In Gmail on web, open the email, tap the three-dot menu, and pick "Show original".
-              Copy the top lines (From, Reply-To, Authentication-Results) and paste them here.
-            </p>
+            <div
+              className="space-y-1.5 rounded-xl p-3 text-xs leading-relaxed"
+              style={{
+                backgroundColor: "var(--pg-surface-muted)",
+                color: "var(--pg-text-secondary)",
+              }}
+            >
+              <p>
+                <strong>Gmail (web):</strong> Open the email, tap the three-dot menu, and choose
+                "Show original".
+              </p>
+              <p>
+                <strong>Outlook (web):</strong> Open the email, tap the three-dot menu, then View
+                &gt; View message source.
+              </p>
+              <p>
+                <strong>Apple Mail:</strong> Choose View &gt; Message &gt; All Headers, then copy
+                the top lines (From, Reply-To, Authentication-Results).
+              </p>
+            </div>
           )}
 
           {error && (
@@ -151,10 +168,18 @@ export function EmailHeaderView({ onBack, onHistoryUpdated }: EmailHeaderViewPro
                       : item.status === "missing"
                         ? "Missing"
                         : "Careful";
+                const friendlyTitle =
+                  item.title === "SPF check"
+                    ? "Sender server match (SPF)"
+                    : item.title === "DKIM signature"
+                      ? "Tamper seal (DKIM)"
+                      : item.title === "DMARC policy"
+                        ? "Domain lock policy (DMARC)"
+                        : item.title;
                 return (
                   <Card key={item.title} padding="sm" className="flex items-center justify-between gap-3">
                     <div className="min-w-0">
-                      <div className="text-sm font-semibold">{item.title}</div>
+                      <div className="text-sm font-semibold">{friendlyTitle}</div>
                       <div className="text-xs" style={{ color: "var(--pg-text-muted)" }}>
                         {item.detail}
                       </div>

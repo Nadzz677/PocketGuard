@@ -90,10 +90,10 @@ export function ToolsDirectory({ onOpenTool }: ToolsDirectoryProps) {
                 role="tab"
                 aria-selected={active}
                 onClick={() => setFilter(pill.id)}
-                className="min-h-[36px] rounded-full px-4 text-xs font-semibold transition-colors"
+                className="min-h-[40px] rounded-full px-4 text-xs font-semibold transition-colors"
                 style={{
-                  backgroundColor: active ? "var(--pg-charcoal)" : "var(--pg-surface)",
-                  color: active ? "#ffffff" : "var(--pg-text-secondary)",
+                  backgroundColor: active ? "var(--pg-pill-active-bg)" : "var(--pg-surface)",
+                  color: active ? "var(--pg-pill-active-fg)" : "var(--pg-text-secondary)",
                   border: active ? "none" : "1px solid var(--pg-border)",
                 }}
               >

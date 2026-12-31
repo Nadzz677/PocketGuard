@@ -206,10 +206,10 @@ export function IdWatermarkView({ onBack }: IdWatermarkViewProps) {
                   key={preset.label}
                   type="button"
                   onClick={() => setWatermarkText(preset.text)}
-                  className="min-h-[36px] rounded-full px-3.5 text-xs font-semibold transition-colors"
+                  className="min-h-[40px] rounded-full px-3.5 text-xs font-semibold transition-colors"
                   style={{
-                    backgroundColor: active ? "var(--pg-charcoal)" : "var(--pg-surface-muted)",
-                    color: active ? "#FFFFFF" : "var(--pg-text-secondary)",
+                    backgroundColor: active ? "var(--pg-pill-active-bg)" : "var(--pg-surface-muted)",
+                    color: active ? "var(--pg-pill-active-fg)" : "var(--pg-text-secondary)",
                   }}
                 >
                   {preset.label}
@@ -248,10 +248,10 @@ export function IdWatermarkView({ onBack }: IdWatermarkViewProps) {
                     key={level}
                     type="button"
                     onClick={() => setOpacity(level)}
-                    className="min-h-[38px] rounded-full text-xs font-semibold capitalize"
+                    className="min-h-[40px] rounded-full text-xs font-semibold capitalize"
                     style={{
-                      backgroundColor: active ? "var(--pg-charcoal)" : "var(--pg-surface-muted)",
-                      color: active ? "#FFFFFF" : "var(--pg-text-secondary)",
+                      backgroundColor: active ? "var(--pg-pill-active-bg)" : "var(--pg-surface-muted)",
+                      color: active ? "var(--pg-pill-active-fg)" : "var(--pg-text-secondary)",
                     }}
                   >
                     {level}

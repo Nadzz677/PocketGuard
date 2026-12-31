@@ -157,7 +157,8 @@ export function WifiCheckupView({
                   <button
                     type="button"
                     onClick={() => handleAction(item.actionTarget)}
-                    className="inline-flex min-h-[34px] shrink-0 items-center gap-1 rounded-full px-2.5 text-xs font-semibold text-[#0F766E]"
+                    className="inline-flex min-h-[40px] shrink-0 items-center gap-1 rounded-full px-3 text-xs font-semibold transition-transform active:scale-95"
+                    style={{ color: "var(--pg-accent)" }}
                   >
                     Fix
                     <ExternalLink size={12} strokeWidth={1.75} />

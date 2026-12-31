@@ -25,10 +25,10 @@ export function SystemUpdatesView({ onBack }: SystemUpdatesViewProps) {
     {
       id: "android-os",
       title: "Android OS version",
-      value: `Android ${report.androidRelease} (API ${report.sdkInt})`,
+      value: `Android ${report.androidRelease}`,
       ok: androidModern,
       detail: androidModern
-        ? "Running a modern Android release with active security protections."
+        ? "Running a modern Android release with active built-in security protections."
         : "Older Android version detected. Check if a newer Android update is available for your phone.",
     },
     {
@@ -52,10 +52,10 @@ export function SystemUpdatesView({ onBack }: SystemUpdatesViewProps) {
     },
     {
       id: "webview",
-      title: "Android System WebView",
+      title: "In-app browser engine (WebView)",
       value: report.webViewVersion,
       ok: report.webViewVersion !== "Not detected",
-      detail: "Keeps in-app web pages safe from browser security flaws. Keep updated via Google Play.",
+      detail: "Keeps web pages opened inside apps safe from browser security flaws. Keep updated via Google Play.",
     },
   ];
 
@@ -80,7 +80,13 @@ export function SystemUpdatesView({ onBack }: SystemUpdatesViewProps) {
         <ExplainerBox text="Android and security updates fix holes scammers use to break in. This checks if your OS version, security patch, Google Play services, and WebView look current." />
 
         <Card className="flex items-center gap-3.5">
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#E6F2F0] text-[#0F766E]">
+          <div
+            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl"
+            style={{
+              backgroundColor: "var(--pg-accent-soft)",
+              color: "var(--pg-accent)",
+            }}
+          >
             <Smartphone size={22} strokeWidth={1.75} />
           </div>
           <div className="min-w-0 flex-1">
@@ -111,7 +117,9 @@ export function SystemUpdatesView({ onBack }: SystemUpdatesViewProps) {
                   </span>
                   <span className="text-sm font-semibold">{row.title}</span>
                 </div>
-                <span className="font-mono text-xs font-semibold text-[#0F766E]">{row.value}</span>
+                <span className="font-mono text-xs font-semibold" style={{ color: "var(--pg-accent)" }}>
+                  {row.value}
+                </span>
               </div>
               <p className="text-xs leading-relaxed" style={{ color: "var(--pg-text-muted)" }}>
                 {row.detail}

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Eye, EyeOff, Lock, ShieldAlert } from "lucide-react";
+import { ChevronDown, ChevronUp, Eye, EyeOff, Lock, ShieldAlert } from "lucide-react";
 import { Card, ExplainerBox, ToggleRow, TopBar, VerdictPill } from "../../components/ui";
 import { checkPasswordBreachOptIn, type BreachCheckResult } from "../../lib/tauri";
 
@@ -16,6 +16,7 @@ export function PasswordBreachView({
 }: PasswordBreachViewProps) {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [showHowPrivate, setShowHowPrivate] = useState(false);
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<BreachCheckResult | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -47,7 +48,7 @@ export function PasswordBreachView({
 
         <ToggleRow
           title="Allow optional online breach check"
-          subtitle="Sends only the first 5 characters of a SHA-1 hash (k-anonymity)."
+          subtitle="Checks public leaks privately. Sends only 5 scrambled characters, never your password."
           checked={onlineEnabled}
           onChange={(val) => {
             onToggleOnline(val);
@@ -59,7 +60,13 @@ export function PasswordBreachView({
         {!onlineEnabled ? (
           <Card className="space-y-2.5">
             <div className="flex items-center gap-2.5">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#FEF3C7] text-[#B45309]">
+              <div
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
+                style={{
+                  backgroundColor: "var(--pg-careful-bg)",
+                  color: "var(--pg-careful-fg)",
+                }}
+              >
                 <Lock size={20} strokeWidth={1.75} />
               </div>
               <div>
@@ -70,17 +77,29 @@ export function PasswordBreachView({
               </div>
             </div>
 
-            <div
-              className="space-y-1.5 rounded-xl p-3 text-xs leading-relaxed"
-              style={{
-                backgroundColor: "var(--pg-surface-muted)",
-                color: "var(--pg-text-secondary)",
-              }}
+            <button
+              type="button"
+              onClick={() => setShowHowPrivate((prev) => !prev)}
+              className="inline-flex min-h-[36px] items-center gap-1 text-xs font-semibold"
+              style={{ color: "var(--pg-accent)" }}
             >
-              <p>1. Your phone hashes your password locally using SHA-1.</p>
-              <p>2. Only the first 5 characters are sent to Have I Been Pwned.</p>
-              <p>3. Matching happens locally on your phone, and nothing is saved.</p>
-            </div>
+              <span>How does this stay private?</span>
+              {showHowPrivate ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+            </button>
+
+            {showHowPrivate && (
+              <div
+                className="space-y-1.5 rounded-xl p-3 text-xs leading-relaxed"
+                style={{
+                  backgroundColor: "var(--pg-surface-muted)",
+                  color: "var(--pg-text-secondary)",
+                }}
+              >
+                <p>1. Your phone scrambles your password locally (SHA-1 hash).</p>
+                <p>2. Only the first 5 characters are sent to Have I Been Pwned (k-anonymity).</p>
+                <p>3. Matching happens locally on your phone, and nothing is saved.</p>
+              </div>
+            )}
           </Card>
         ) : (
           <>

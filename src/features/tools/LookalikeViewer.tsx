@@ -1,5 +1,5 @@
 import { Check, Copy, Search } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Card, ExplainerBox, TopBar, VerdictPill } from "../../components/ui";
 import {
   checkLinkOffline,
@@ -9,14 +9,19 @@ import {
 } from "../../lib/tauri";
 
 interface LookalikeViewerProps {
+  initialUrl?: string;
   onBack: () => void;
   onHistoryUpdated: () => void;
 }
 
 const SAMPLE_LOOKALIKE = "paypa1-verify.co/login";
 
-export function LookalikeViewer({ onBack, onHistoryUpdated }: LookalikeViewerProps) {
-  const [urlInput, setUrlInput] = useState(SAMPLE_LOOKALIKE);
+export function LookalikeViewer({
+  initialUrl,
+  onBack,
+  onHistoryUpdated,
+}: LookalikeViewerProps) {
+  const [urlInput, setUrlInput] = useState(initialUrl || SAMPLE_LOOKALIKE);
   const [result, setResult] = useState<LinkCheckResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
@@ -31,6 +36,15 @@ export function LookalikeViewer({ onBack, onHistoryUpdated }: LookalikeViewerPro
       setError(err instanceof Error ? err.message : String(err));
     }
   };
+
+  useEffect(() => {
+    if (initialUrl && initialUrl.trim()) {
+      setUrlInput(initialUrl.trim());
+      void checkLinkOffline(initialUrl.trim(), { saveToHistory: false, category: "links" })
+        .then((res) => setResult(res))
+        .catch(() => {});
+    }
+  }, [initialUrl]);
 
   const handlePaste = async () => {
     const text = await readFromClipboard();
@@ -69,7 +83,8 @@ export function LookalikeViewer({ onBack, onHistoryUpdated }: LookalikeViewerPro
           <button
             type="button"
             onClick={handlePaste}
-            className="shrink-0 text-xs font-semibold text-[#0F766E]"
+            className="shrink-0 text-xs font-semibold"
+            style={{ color: "var(--pg-accent)" }}
           >
             Paste
           </button>
@@ -122,7 +137,7 @@ export function LookalikeViewer({ onBack, onHistoryUpdated }: LookalikeViewerPro
                     <div className="text-xs" style={{ color: "var(--pg-text-muted)" }}>
                       Real domain looks like
                     </div>
-                    <div className="text-sm font-semibold text-[#15803D]">
+                    <div className="text-sm font-semibold" style={{ color: "var(--pg-safe-fg)" }}>
                       {lookalike.looksLikeDomain}
                     </div>
                   </div>

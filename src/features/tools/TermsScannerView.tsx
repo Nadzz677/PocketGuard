@@ -72,7 +72,11 @@ export function TermsScannerView({ onBack, onHistoryUpdated }: TermsScannerViewP
                   Clear
                 </button>
               )}
-              <button type="button" onClick={() => void handlePaste()} className="text-[#0F766E]">
+              <button
+                type="button"
+                onClick={() => void handlePaste()}
+                style={{ color: "var(--pg-accent)" }}
+              >
                 Paste
               </button>
             </div>

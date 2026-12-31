@@ -8,6 +8,8 @@ import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
+import android.hardware.camera2.CameraCharacteristics
+import android.hardware.camera2.CameraManager
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.net.Uri
@@ -232,8 +234,8 @@ object PocketGuardBridge {
                 .put("title", "Wi-Fi & network safety")
                 .put("status", if (wifiPass) "pass" else "warn")
                 .put("detail", wifiDetail)
-                .put("tip", if (captive) "Switch to mobile data for sensitive logins." else "Open Private DNS guide to add scam blocking.")
-                .put("actionTarget", "wifi")
+                .put("tip", if (captive) "Switch to mobile data for sensitive logins." else if (privateDns) "Your connection uses Private DNS protection." else "Open Private DNS guide to add scam blocking.")
+                .put("actionTarget", if (captive || privateDns) "wifi" else "private_dns")
         )
 
         // 2. Screen lock
@@ -379,6 +381,24 @@ object PocketGuardBridge {
             } catch (_: Exception) {
                 false
             }
+        }
+    }
+
+    fun setTorchMode(context: Context, enabled: Boolean): Boolean {
+        return try {
+            val cm = context.getSystemService(Context.CAMERA_SERVICE) as? CameraManager ?: return false
+            for (id in cm.cameraIdList) {
+                val chars = cm.getCameraCharacteristics(id)
+                val hasFlash = chars.get(CameraCharacteristics.FLASH_INFO_AVAILABLE) == true
+                val lensFacing = chars.get(CameraCharacteristics.LENS_FACING)
+                if (hasFlash && lensFacing == CameraCharacteristics.LENS_FACING_BACK) {
+                    cm.setTorchMode(id, enabled)
+                    return true
+                }
+            }
+            false
+        } catch (_: Exception) {
+            false
         }
     }
 

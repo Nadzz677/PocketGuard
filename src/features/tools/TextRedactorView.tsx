@@ -83,8 +83,8 @@ export function TextRedactorView({ onBack }: TextRedactorViewProps) {
                 onClick={() => setViewMode(tab.id)}
                 className="min-h-[42px] rounded-full text-xs font-semibold transition-colors"
                 style={{
-                  backgroundColor: active ? "var(--pg-charcoal)" : "var(--pg-surface)",
-                  color: active ? "#FFFFFF" : "var(--pg-text-secondary)",
+                  backgroundColor: active ? "var(--pg-pill-active-bg)" : "var(--pg-surface)",
+                  color: active ? "var(--pg-pill-active-fg)" : "var(--pg-text-secondary)",
                   border: active ? "none" : "1px solid var(--pg-border)",
                 }}
               >
@@ -122,7 +122,11 @@ export function TextRedactorView({ onBack }: TextRedactorViewProps) {
                   Clear
                 </button>
               )}
-              <button type="button" onClick={() => void handlePaste()} className="text-[#0F766E]">
+              <button
+                type="button"
+                onClick={() => void handlePaste()}
+                style={{ color: "var(--pg-accent)" }}
+              >
                 Paste
               </button>
             </div>

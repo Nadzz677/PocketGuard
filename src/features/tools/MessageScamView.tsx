@@ -1,3 +1,4 @@
+import { ScanEye } from "lucide-react";
 import { useState } from "react";
 import { Card, ExplainerBox, TopBar, VerdictPill } from "../../components/ui";
 import {
@@ -9,12 +10,17 @@ import {
 interface MessageScamViewProps {
   onBack: () => void;
   onHistoryUpdated: () => void;
+  onInspectLink?: (url: string) => void;
 }
 
 const SAMPLE_MESSAGE =
   "URGENT: Your bank account is locked. Share your OTP and verify at https://paypa1-verify.co/login within 24 hours.";
 
-export function MessageScamView({ onBack, onHistoryUpdated }: MessageScamViewProps) {
+export function MessageScamView({
+  onBack,
+  onHistoryUpdated,
+  onInspectLink,
+}: MessageScamViewProps) {
   const [text, setText] = useState(SAMPLE_MESSAGE);
   const [result, setResult] = useState<MessageCheckResult | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -76,7 +82,7 @@ export function MessageScamView({ onBack, onHistoryUpdated }: MessageScamViewPro
                   Clear
                 </button>
               )}
-              <button type="button" onClick={handlePaste} className="text-[#0F766E]">
+              <button type="button" onClick={handlePaste} style={{ color: "var(--pg-accent)" }}>
                 Paste
               </button>
             </div>
@@ -129,6 +135,36 @@ export function MessageScamView({ onBack, onHistoryUpdated }: MessageScamViewPro
                 </p>
               </Card>
             ))}
+
+            {result.linksFound.length > 0 && (
+              <div className="space-y-2 pt-1">
+                <div
+                  className="text-[11px] font-semibold tracking-wider"
+                  style={{ color: "var(--pg-text-secondary)" }}
+                >
+                  LINKS FOUND IN MESSAGE ({result.linksFound.length})
+                </div>
+                {result.linksFound.map((link) => (
+                  <Card key={link.normalizedUrl} padding="sm" className="space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="truncate text-xs font-semibold">{link.host || link.normalizedUrl}</span>
+                      <VerdictPill status={link.verdict} />
+                    </div>
+                    {onInspectLink && (
+                      <button
+                        type="button"
+                        onClick={() => onInspectLink(link.normalizedUrl)}
+                        className="inline-flex min-h-[36px] items-center gap-1.5 text-xs font-semibold"
+                        style={{ color: "var(--pg-accent)" }}
+                      >
+                        <ScanEye size={14} strokeWidth={1.75} />
+                        Inspect in Lookalike viewer
+                      </button>
+                    )}
+                  </Card>
+                ))}
+              </div>
+            )}
           </div>
         )}
       </div>

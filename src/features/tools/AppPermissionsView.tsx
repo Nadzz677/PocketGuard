@@ -59,7 +59,7 @@ export function AppPermissionsView({ onBack }: AppPermissionsViewProps) {
       <div className="space-y-3 px-5 pt-2">
         <ExplainerBox text="Some apps ask for access they do not really need, like a flashlight wanting your location. This lists launcher apps with granted access so you can turn off extras." />
 
-        <div className="flex gap-2 overflow-x-auto pb-1">
+        <div className="pg-no-scrollbar flex gap-2 overflow-x-auto pb-1">
           {(
             [
               { id: "all", label: "All" },
@@ -76,10 +76,10 @@ export function AppPermissionsView({ onBack }: AppPermissionsViewProps) {
                 key={chip.id}
                 type="button"
                 onClick={() => setFilter(chip.id)}
-                className="min-h-[38px] shrink-0 rounded-full px-3.5 text-xs font-semibold transition-colors"
+                className="min-h-[40px] shrink-0 rounded-full px-3.5 text-xs font-semibold transition-colors"
                 style={{
-                  backgroundColor: active ? "var(--pg-charcoal)" : "var(--pg-surface)",
-                  color: active ? "#FFFFFF" : "var(--pg-text-secondary)",
+                  backgroundColor: active ? "var(--pg-pill-active-bg)" : "var(--pg-surface)",
+                  color: active ? "var(--pg-pill-active-fg)" : "var(--pg-text-secondary)",
                   border: active ? "none" : "1px solid var(--pg-border)",
                 }}
               >
@@ -122,8 +122,11 @@ export function AppPermissionsView({ onBack }: AppPermissionsViewProps) {
                   <button
                     type="button"
                     onClick={() => openAndroidSettingsNative("app_details", app.packageName)}
-                    className="inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-full border px-3 text-xs font-semibold text-[#0F766E]"
-                    style={{ borderColor: "var(--pg-border)" }}
+                    className="inline-flex min-h-[40px] shrink-0 items-center gap-1 rounded-full border px-3 text-xs font-semibold transition-transform active:scale-95"
+                    style={{
+                      borderColor: "var(--pg-border)",
+                      color: "var(--pg-accent)",
+                    }}
                   >
                     Manage
                     <ExternalLink size={12} strokeWidth={1.75} />

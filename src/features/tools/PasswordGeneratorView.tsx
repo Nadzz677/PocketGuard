@@ -8,12 +8,44 @@ import {
   type GeneratedPassword,
   type PasswordOptions,
 } from "../../lib/tauri";
+import type { ToolId } from "../../types/navigation";
 
 interface PasswordGeneratorViewProps {
   onBack: () => void;
+  onOpenTool?: (toolId: ToolId) => void;
 }
 
-export function PasswordGeneratorView({ onBack }: PasswordGeneratorViewProps) {
+const STRENGTH_META: Record<
+  GeneratedPassword["strength"],
+  { segments: number; plainHint: string; bg: string; fg: string }
+> = {
+  weak: {
+    segments: 1,
+    plainHint: "Easy to guess",
+    bg: "var(--pg-suspicious-bg)",
+    fg: "var(--pg-suspicious-fg)",
+  },
+  fair: {
+    segments: 2,
+    plainHint: "Okay for low-risk sites",
+    bg: "var(--pg-careful-bg)",
+    fg: "var(--pg-careful-fg)",
+  },
+  strong: {
+    segments: 3,
+    plainHint: "Hard to guess",
+    bg: "var(--pg-safe-bg)",
+    fg: "var(--pg-safe-fg)",
+  },
+  very_strong: {
+    segments: 4,
+    plainHint: "Very hard to guess",
+    bg: "var(--pg-safe-bg)",
+    fg: "var(--pg-safe-fg)",
+  },
+};
+
+export function PasswordGeneratorView({ onBack, onOpenTool }: PasswordGeneratorViewProps) {
   const [options, setOptions] = useState<PasswordOptions>(DEFAULT_PASSWORD_OPTIONS);
   const [generated, setGenerated] = useState<GeneratedPassword>({
     value: "",
@@ -38,16 +70,11 @@ export function PasswordGeneratorView({ onBack }: PasswordGeneratorViewProps) {
     const ok = await copyToClipboard(generated.value);
     if (ok) {
       setCopied(true);
-      setTimeout(() => setCopied(false), 1800);
+      setTimeout(() => setCopied(false), 2600);
     }
   };
 
-  const strengthColors =
-    generated.strength === "very_strong" || generated.strength === "strong"
-      ? { bg: "var(--pg-safe-bg)", fg: "var(--pg-safe-fg)" }
-      : generated.strength === "fair"
-        ? { bg: "var(--pg-careful-bg)", fg: "var(--pg-careful-fg)" }
-        : { bg: "var(--pg-suspicious-bg)", fg: "var(--pg-suspicious-fg)" };
+  const strengthMeta = STRENGTH_META[generated.strength] ?? STRENGTH_META.strong;
 
   return (
     <div className="pg-safe-bottom-scroll mx-auto w-full max-w-[430px]">
@@ -71,8 +98,8 @@ export function PasswordGeneratorView({ onBack }: PasswordGeneratorViewProps) {
                 onClick={() => setOptions((prev) => ({ ...prev, mode: tab.id }))}
                 className="min-h-[42px] rounded-full text-xs font-semibold transition-colors"
                 style={{
-                  backgroundColor: active ? "var(--pg-charcoal)" : "var(--pg-surface)",
-                  color: active ? "#FFFFFF" : "var(--pg-text-secondary)",
+                  backgroundColor: active ? "var(--pg-pill-active-bg)" : "var(--pg-surface)",
+                  color: active ? "var(--pg-pill-active-fg)" : "var(--pg-text-secondary)",
                   border: active ? "none" : "1px solid var(--pg-border)",
                 }}
               >
@@ -86,19 +113,33 @@ export function PasswordGeneratorView({ onBack }: PasswordGeneratorViewProps) {
           <div className="flex items-center justify-between gap-2">
             <span
               className="rounded-full px-2.5 py-0.5 text-xs font-semibold"
-              style={{ backgroundColor: strengthColors.bg, color: strengthColors.fg }}
+              style={{ backgroundColor: strengthMeta.bg, color: strengthMeta.fg }}
             >
-              {generated.strengthLabel} · {generated.entropyBits} bits
+              {generated.strengthLabel} · {strengthMeta.plainHint}
             </span>
             <button
               type="button"
               onClick={() => void regenerate(options)}
               aria-label="Generate new password"
-              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full px-3 text-xs font-semibold text-[#0F766E]"
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full px-3 text-xs font-semibold transition-transform active:scale-95"
+              style={{ color: "var(--pg-accent)" }}
             >
               <RefreshCw size={14} strokeWidth={1.75} />
               New
             </button>
+          </div>
+
+          <div className="grid grid-cols-4 gap-1.5" aria-hidden="true">
+            {[1, 2, 3, 4].map((seg) => (
+              <span
+                key={seg}
+                className="h-1.5 rounded-full transition-colors"
+                style={{
+                  backgroundColor:
+                    seg <= strengthMeta.segments ? strengthMeta.fg : "var(--pg-surface-muted)",
+                }}
+              />
+            ))}
           </div>
 
           <div
@@ -111,7 +152,7 @@ export function PasswordGeneratorView({ onBack }: PasswordGeneratorViewProps) {
           <button
             type="button"
             onClick={() => void handleCopy()}
-            className="pg-btn-primary inline-flex w-full items-center justify-center gap-2"
+            className="pg-btn-primary w-full gap-2"
           >
             {copied ? (
               <>
@@ -125,6 +166,22 @@ export function PasswordGeneratorView({ onBack }: PasswordGeneratorViewProps) {
               </>
             )}
           </button>
+
+          {copied && onOpenTool && (
+            <div className="flex items-center justify-between gap-2 pt-0.5 text-[11.5px]">
+              <span style={{ color: "var(--pg-text-muted)" }}>
+                Tip: wipe clipboard after pasting.
+              </span>
+              <button
+                type="button"
+                onClick={() => onOpenTool("clipboard-cleaner")}
+                className="font-semibold"
+                style={{ color: "var(--pg-accent)" }}
+              >
+                Open cleaner
+              </button>
+            </div>
+          )}
         </Card>
 
         {options.mode === "random" ? (
@@ -134,7 +191,9 @@ export function PasswordGeneratorView({ onBack }: PasswordGeneratorViewProps) {
                 <label htmlFor="pg-pw-length" className="text-sm font-semibold">
                   Length
                 </label>
-                <span className="text-sm font-bold text-[#0F766E]">{options.length} characters</span>
+                <span className="text-sm font-bold" style={{ color: "var(--pg-accent)" }}>
+                  {options.length} characters
+                </span>
               </div>
               <input
                 id="pg-pw-length"
@@ -185,7 +244,9 @@ export function PasswordGeneratorView({ onBack }: PasswordGeneratorViewProps) {
                 <label htmlFor="pg-word-count" className="text-sm font-semibold">
                   Number of words
                 </label>
-                <span className="text-sm font-bold text-[#0F766E]">{options.wordCount} words</span>
+                <span className="text-sm font-bold" style={{ color: "var(--pg-accent)" }}>
+                  {options.wordCount} words
+                </span>
               </div>
               <input
                 id="pg-word-count"
@@ -215,10 +276,14 @@ export function PasswordGeneratorView({ onBack }: PasswordGeneratorViewProps) {
                         key={sep.id}
                         type="button"
                         onClick={() => setOptions((prev) => ({ ...prev, separator: sep.id }))}
-                        className="min-h-[38px] rounded-full text-xs font-semibold"
+                        className="min-h-[40px] rounded-full text-xs font-semibold"
                         style={{
-                          backgroundColor: active ? "var(--pg-charcoal)" : "var(--pg-surface-muted)",
-                          color: active ? "#FFFFFF" : "var(--pg-text-secondary)",
+                          backgroundColor: active
+                            ? "var(--pg-pill-active-bg)"
+                            : "var(--pg-surface-muted)",
+                          color: active
+                            ? "var(--pg-pill-active-fg)"
+                            : "var(--pg-text-secondary)",
                         }}
                       >
                         {sep.label}

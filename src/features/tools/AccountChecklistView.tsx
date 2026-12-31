@@ -67,7 +67,9 @@ export function AccountChecklistView({ onBack }: AccountChecklistViewProps) {
             <span className="text-sm font-bold">
               {completedCount} of {items.length} completed
             </span>
-            <span className="text-xs font-bold text-[#0F766E]">{pct}%</span>
+            <span className="text-xs font-bold" style={{ color: "var(--pg-accent)" }}>
+              {pct}%
+            </span>
           </div>
           <div
             className="h-2.5 w-full overflow-hidden rounded-full"

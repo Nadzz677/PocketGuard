@@ -42,7 +42,7 @@ import {
   type HistoryEntry,
 } from "./lib/tauri";
 import { applyTheme } from "./lib/theme";
-import type { ScreenRoute } from "./types/navigation";
+import type { ScreenRoute, ToolId } from "./types/navigation";
 
 function looksLikeSingleUrl(value: string): boolean {
   const trimmed = value.trim();
@@ -55,10 +55,12 @@ export function App() {
   const [history, setHistory] = useState<HistoryEntry[]>([]);
   const [checkup, setCheckup] = useState<DeviceCheckupReport>(() => getDeviceCheckupNative());
   const [route, setRoute] = useState<ScreenRoute>({ kind: "onboarding" });
-  const [previousTab, setPreviousTab] = useState<NavTab>("home");
+  const [routeStack, setRouteStack] = useState<ScreenRoute[]>([]);
+  const [lastRootTab, setLastRootTab] = useState<NavTab>("home");
   const [exitOpen, setExitOpen] = useState(false);
   const [enteringFromTour, setEnteringFromTour] = useState(false);
   const [verdictData, setVerdictData] = useState<VerdictSheetData | null>(null);
+  const [prefillLookalike, setPrefillLookalike] = useState<string | undefined>(undefined);
   const scrollPositionsRef = useRef<Record<NavTab, number>>({
     home: 0,
     tools: 0,
@@ -70,15 +72,53 @@ export function App() {
     void loadHistory().then((rows) => setHistory(rows));
   }, []);
 
-  const navigateTo = useCallback(
+  const refreshCheckup = useCallback(() => {
+    setCheckup(getDeviceCheckupNative());
+  }, []);
+
+  const pushRoute = useCallback(
     (nextRoute: ScreenRoute) => {
       if (route.kind === "tab") {
         scrollPositionsRef.current[route.tab] = window.scrollY;
+        setLastRootTab(route.tab);
+      }
+      if (nextRoute.kind === "tab") {
+        setRouteStack([]);
+        setLastRootTab(nextRoute.tab);
+      } else if (route.kind !== "onboarding") {
+        setRouteStack((prev) => [...prev, route]);
       }
       setRoute(nextRoute);
     },
     [route]
   );
+
+  const popRoute = useCallback(() => {
+    if (routeStack.length > 0) {
+      const target = routeStack[routeStack.length - 1];
+      setRouteStack((prev) => prev.slice(0, -1));
+      setRoute(target);
+      return;
+    }
+    setRoute({ kind: "tab", tab: lastRootTab });
+  }, [routeStack, lastRootTab]);
+
+  const openTool = useCallback(
+    (toolId: ToolId) => {
+      setEnteringFromTour(false);
+      pushRoute({ kind: "tool", toolId });
+    },
+    [pushRoute]
+  );
+
+  const openHistoryVerdict = useCallback((entry: HistoryEntry) => {
+    setVerdictData({
+      verdict: entry.verdict,
+      title: entry.title,
+      subtitle: `Saved ${entry.category} check`,
+      reasons: [entry.summary],
+    });
+  }, []);
 
   const runSmartCheck = useCallback(
     async (rawValue: string, source: "links" | "qr" = "links") => {
@@ -154,6 +194,20 @@ export function App() {
   }, []);
 
   useEffect(() => {
+    const onVisible = () => {
+      if (document.visibilityState === "visible") {
+        refreshCheckup();
+      }
+    };
+    window.addEventListener("focus", refreshCheckup);
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      window.removeEventListener("focus", refreshCheckup);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [refreshCheckup]);
+
+  useEffect(() => {
     if (route.kind === "onboarding") {
       applyTheme("light");
     } else {
@@ -172,20 +226,21 @@ export function App() {
         return;
       }
       if (route.kind === "tool" || route.kind === "trust" || route.kind === "scan") {
-        navigateTo({ kind: "tab", tab: previousTab });
+        popRoute();
       } else {
         setExitOpen(true);
       }
     };
     window.addEventListener("pocketguard:back", handleBack);
     return () => window.removeEventListener("pocketguard:back", handleBack);
-  }, [route, previousTab, verdictData, navigateTo]);
+  }, [route, verdictData, popRoute]);
 
   useEffect(() => {
     const handleShared = (event: Event) => {
       const custom = event as CustomEvent<string>;
       const sharedText = custom.detail;
       if (typeof sharedText === "string" && sharedText.trim()) {
+        setRouteStack([]);
         setRoute({ kind: "tab", tab: "home" });
         void runSmartCheck(sharedText, "links");
       }
@@ -201,6 +256,7 @@ export function App() {
 
   const handleFinishOnboarding = () => {
     setExitOpen(false);
+    setRouteStack([]);
     handleUpdateSetting("onboarding_completed", true);
     setEnteringFromTour(true);
     setRoute({ kind: "tab", tab: "home" });
@@ -218,7 +274,7 @@ export function App() {
         ? "settings"
         : route.kind === "tool"
           ? "tools"
-          : previousTab;
+          : lastRootTab;
 
   if (route.kind === "onboarding") {
     return <OnboardingFlow onFinish={handleFinishOnboarding} />;
@@ -244,29 +300,25 @@ export function App() {
             history={history}
             checkup={checkup}
             onQuickCheck={(val) => void runSmartCheck(val, "links")}
-            onOpenTool={(toolId) => {
-              setEnteringFromTour(false);
-              setPreviousTab("home");
-              navigateTo({ kind: "tool", toolId });
-            }}
+            onOpenTool={openTool}
             onOpenHistory={() => {
               setEnteringFromTour(false);
-              navigateTo({ kind: "tab", tab: "history" });
+              pushRoute({ kind: "tab", tab: "history" });
             }}
+            onInspectHistoryEntry={openHistoryVerdict}
           />
         )}
 
         {route.kind === "tab" && route.tab === "tools" && (
-          <ToolsDirectory
-            onOpenTool={(toolId) => {
-              setPreviousTab("tools");
-              navigateTo({ kind: "tool", toolId });
-            }}
-          />
+          <ToolsDirectory onOpenTool={openTool} />
         )}
 
         {route.kind === "tab" && route.tab === "history" && (
-          <HistoryScreen entries={history} onClearHistory={handleClearHistory} />
+          <HistoryScreen
+            entries={history}
+            onClearHistory={handleClearHistory}
+            onSelectEntry={openHistoryVerdict}
+          />
         )}
 
         {route.kind === "tab" && route.tab === "settings" && (
@@ -274,70 +326,66 @@ export function App() {
             settings={settings}
             onUpdateSetting={handleUpdateSetting}
             onClearHistory={handleClearHistory}
-            onReplayTour={() => navigateTo({ kind: "onboarding" })}
-            onOpenTrustPage={(pageId) => {
-              setPreviousTab("settings");
-              navigateTo({ kind: "trust", pageId });
+            onReplayTour={() => {
+              setRouteStack([]);
+              setRoute({ kind: "onboarding" });
             }}
+            onOpenTrustPage={(pageId) => pushRoute({ kind: "trust", pageId })}
           />
         )}
 
         {route.kind === "tool" && route.toolId === "link-cleaner" && (
           <LinkCleanerView
-            onBack={() => navigateTo({ kind: "tab", tab: previousTab })}
+            onBack={popRoute}
             onHistoryUpdated={refreshHistory}
             onShowVerdict={setVerdictData}
           />
         )}
 
         {route.kind === "tool" && route.toolId === "email-header" && (
-          <EmailHeaderView
-            onBack={() => navigateTo({ kind: "tab", tab: previousTab })}
-            onHistoryUpdated={refreshHistory}
-          />
+          <EmailHeaderView onBack={popRoute} onHistoryUpdated={refreshHistory} />
         )}
 
         {route.kind === "tool" && route.toolId === "lookalike-viewer" && (
           <LookalikeViewer
-            onBack={() => navigateTo({ kind: "tab", tab: previousTab })}
+            initialUrl={prefillLookalike}
+            onBack={() => {
+              setPrefillLookalike(undefined);
+              popRoute();
+            }}
             onHistoryUpdated={refreshHistory}
           />
         )}
 
         {route.kind === "tool" && route.toolId === "message-scam" && (
           <MessageScamView
-            onBack={() => navigateTo({ kind: "tab", tab: previousTab })}
+            onBack={popRoute}
             onHistoryUpdated={refreshHistory}
+            onInspectLink={(url) => {
+              setPrefillLookalike(url);
+              openTool("lookalike-viewer");
+            }}
           />
         )}
 
         {route.kind === "tool" && route.toolId === "file-inspector" && (
-          <FileInspectorView
-            onBack={() => navigateTo({ kind: "tab", tab: previousTab })}
-            onHistoryUpdated={refreshHistory}
-          />
+          <FileInspectorView onBack={popRoute} onHistoryUpdated={refreshHistory} />
         )}
 
         {route.kind === "tool" && route.toolId === "file-hash" && (
-          <FileHashView
-            onBack={() => navigateTo({ kind: "tab", tab: previousTab })}
-            onHistoryUpdated={refreshHistory}
-          />
+          <FileHashView onBack={popRoute} onHistoryUpdated={refreshHistory} />
         )}
 
         {route.kind === "tool" && route.toolId === "id-watermark" && (
-          <IdWatermarkView onBack={() => navigateTo({ kind: "tab", tab: previousTab })} />
+          <IdWatermarkView onBack={popRoute} />
         )}
 
         {route.kind === "tool" && route.toolId === "text-redactor" && (
-          <TextRedactorView onBack={() => navigateTo({ kind: "tab", tab: previousTab })} />
+          <TextRedactorView onBack={popRoute} />
         )}
 
         {route.kind === "tool" && route.toolId === "terms-scanner" && (
-          <TermsScannerView
-            onBack={() => navigateTo({ kind: "tab", tab: previousTab })}
-            onHistoryUpdated={refreshHistory}
-          />
+          <TermsScannerView onBack={popRoute} onHistoryUpdated={refreshHistory} />
         )}
 
         {route.kind === "tool" && route.toolId === "clipboard-cleaner" && (
@@ -345,66 +393,60 @@ export function App() {
             autoClearEnabled={settings.clipboard_auto_clear}
             onToggleAutoClear={(val) => handleUpdateSetting("clipboard_auto_clear", val)}
             onCheckCopiedText={(val) => void runSmartCheck(val, "links")}
-            onBack={() => navigateTo({ kind: "tab", tab: previousTab })}
+            onBack={popRoute}
           />
         )}
 
         {route.kind === "tool" && route.toolId === "wifi-checkup" && (
           <WifiCheckupView
-            onBack={() => navigateTo({ kind: "tab", tab: previousTab })}
-            onOpenTool={(toolId) => navigateTo({ kind: "tool", toolId })}
+            onBack={popRoute}
+            onOpenTool={openTool}
             onReportUpdated={setCheckup}
           />
         )}
 
         {route.kind === "tool" && route.toolId === "app-permissions" && (
-          <AppPermissionsView onBack={() => navigateTo({ kind: "tab", tab: previousTab })} />
+          <AppPermissionsView onBack={popRoute} />
         )}
 
         {route.kind === "tool" && route.toolId === "password-generator" && (
-          <PasswordGeneratorView onBack={() => navigateTo({ kind: "tab", tab: previousTab })} />
+          <PasswordGeneratorView onBack={popRoute} onOpenTool={openTool} />
         )}
 
         {route.kind === "tool" && route.toolId === "password-breach" && (
           <PasswordBreachView
             onlineEnabled={settings.online_breach_check}
             onToggleOnline={(val) => handleUpdateSetting("online_breach_check", val)}
-            onBack={() => navigateTo({ kind: "tab", tab: previousTab })}
+            onBack={popRoute}
           />
         )}
 
         {route.kind === "tool" && route.toolId === "private-dns" && (
-          <PrivateDnsView onBack={() => navigateTo({ kind: "tab", tab: previousTab })} />
+          <PrivateDnsView onBack={popRoute} />
         )}
 
         {route.kind === "tool" && route.toolId === "account-checklist" && (
-          <AccountChecklistView onBack={() => navigateTo({ kind: "tab", tab: previousTab })} />
+          <AccountChecklistView onBack={popRoute} />
         )}
 
         {route.kind === "tool" && route.toolId === "emergency-playbook" && (
-          <EmergencyPlaybookView
-            onBack={() => navigateTo({ kind: "tab", tab: previousTab })}
-            onOpenTool={(toolId) => navigateTo({ kind: "tool", toolId })}
-          />
+          <EmergencyPlaybookView onBack={popRoute} onOpenTool={openTool} />
         )}
 
         {route.kind === "tool" && route.toolId === "system-updates" && (
-          <SystemUpdatesView onBack={() => navigateTo({ kind: "tab", tab: previousTab })} />
+          <SystemUpdatesView onBack={popRoute} />
         )}
 
         {route.kind === "trust" && (
-          <TrustPageView
-            pageId={route.pageId}
-            onBack={() => navigateTo({ kind: "tab", tab: "settings" })}
-          />
+          <TrustPageView pageId={route.pageId} onBack={popRoute} />
         )}
       </main>
 
       {route.kind === "scan" && (
         <QrScannerStub
-          onClose={() => navigateTo({ kind: "tab", tab: previousTab })}
+          onClose={popRoute}
           onScannedValue={(raw) => {
-            navigateTo({ kind: "tab", tab: previousTab });
+            popRoute();
             void runSmartCheck(raw, "qr");
           }}
         />
@@ -415,13 +457,11 @@ export function App() {
           activeTab={activeNavTab}
           onSelectTab={(tab) => {
             setEnteringFromTour(false);
-            setPreviousTab(tab);
-            navigateTo({ kind: "tab", tab });
+            pushRoute({ kind: "tab", tab });
           }}
           onScan={() => {
             setEnteringFromTour(false);
-            setPreviousTab(activeNavTab);
-            navigateTo({ kind: "scan" });
+            pushRoute({ kind: "scan" });
           }}
         />
       )}

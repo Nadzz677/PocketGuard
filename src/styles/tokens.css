@@ -12,6 +12,10 @@
   --pg-charcoal: #18201e;
   --pg-charcoal-glass: rgba(24, 32, 30, 0.91);
   --pg-charcoal-rim: rgba(255, 255, 255, 0.14);
+  --pg-btn-primary-bg: #18201e;
+  --pg-btn-primary-fg: #ffffff;
+  --pg-pill-active-bg: #18201e;
+  --pg-pill-active-fg: #ffffff;
 
   --pg-accent: #0f766e;
   --pg-accent-soft: #e6f2f0;
@@ -45,6 +49,10 @@
   --pg-charcoal: #18201e;
   --pg-charcoal-glass: rgba(16, 22, 21, 0.92);
   --pg-charcoal-rim: rgba(255, 255, 255, 0.12);
+  --pg-btn-primary-bg: #f1f5f3;
+  --pg-btn-primary-fg: #101615;
+  --pg-pill-active-bg: #f1f5f3;
+  --pg-pill-active-fg: #101615;
 
   --pg-accent: #2dd4bf;
   --pg-accent-soft: #16312e;

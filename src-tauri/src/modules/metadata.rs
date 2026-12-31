@@ -509,6 +509,16 @@ pub fn strip_photo_metadata(
     randomize_filename: bool,
     randomize_gps: bool,
 ) -> Result<CleanPhotoOutput, String> {
+    strip_photo_metadata_with_name(file_name, bytes, randomize_filename, randomize_gps, None)
+}
+
+pub fn strip_photo_metadata_with_name(
+    file_name: &str,
+    bytes: &[u8],
+    randomize_filename: bool,
+    randomize_gps: bool,
+    preferred_file_name: Option<&str>,
+) -> Result<CleanPhotoOutput, String> {
     let Some(kind) = detect_photo_kind(bytes) else {
         return Err("Unsupported photo format. Choose a JPEG, PNG, or WebP photo.".to_string());
     };
@@ -575,7 +585,21 @@ pub fn strip_photo_metadata(
         after.risky.len()
     };
 
-    let suggested_file_name = if randomize_filename {
+    let suggested_file_name = if let Some(custom) = preferred_file_name
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+    {
+        let sanitized: String = custom
+            .chars()
+            .map(|c| if c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-') { c } else { '_' })
+            .collect();
+        let trimmed_dots = sanitized.trim_start_matches('.');
+        if trimmed_dots.is_empty() {
+            build_clean_filename(file_name, kind.ext())
+        } else {
+            trimmed_dots.to_string()
+        }
+    } else if randomize_filename {
         generate_random_filename(file_name, kind.ext())
     } else {
         build_clean_filename(file_name, kind.ext())

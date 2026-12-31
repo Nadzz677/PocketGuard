@@ -1,7 +1,7 @@
 import { Check, Copy, ExternalLink } from "lucide-react";
 import { useState } from "react";
 import { Card, VerdictPill, type VerdictStatus } from "../../components/ui";
-import { copyToClipboard } from "../../lib/tauri";
+import { copyToClipboard, openExternalUrl } from "../../lib/tauri";
 
 export interface VerdictSheetData {
   verdict: VerdictStatus;
@@ -99,15 +99,14 @@ export function VerdictSheet({ data, onClose }: VerdictSheetProps) {
           )}
 
           {data.openUrl && data.verdict === "safe" && (
-            <a
-              href={data.openUrl}
-              target="_blank"
-              rel="noreferrer"
+            <button
+              type="button"
+              onClick={() => void openExternalUrl(data.openUrl!)}
               className="pg-btn-secondary w-full gap-2"
             >
               <span>Open link</span>
               <ExternalLink className="h-4 w-4" strokeWidth={1.85} />
-            </a>
+            </button>
           )}
 
           <button

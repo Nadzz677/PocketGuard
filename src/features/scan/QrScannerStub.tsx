@@ -6,15 +6,26 @@ import {
   scan,
 } from "@tauri-apps/plugin-barcode-scanner";
 import { Flashlight, Image, X } from "lucide-react";
-import { useEffect, useState } from "react";
-import { isTauriRuntime } from "../../lib/tauri";
+import { useEffect, useRef, useState } from "react";
+import { isTauriRuntime, setTorchNative } from "../../lib/tauri";
 
 interface QrScannerStubProps {
   onClose: () => void;
   onScannedValue: (rawValue: string) => void;
 }
 
+interface BarcodeDetectorLike {
+  detect: (source: ImageBitmapSource) => Promise<Array<{ rawValue?: string }>>;
+}
+
+declare global {
+  interface Window {
+    BarcodeDetector?: new (opts?: { formats?: string[] }) => BarcodeDetectorLike;
+  }
+}
+
 export function QrScannerStub({ onClose, onScannedValue }: QrScannerStubProps) {
+  const photoInputRef = useRef<HTMLInputElement>(null);
   const [torchOn, setTorchOn] = useState(false);
   const [statusText, setStatusText] = useState("Point camera at any QR code");
   const [manualInput, setManualInput] = useState("");
@@ -43,7 +54,7 @@ export function QrScannerStub({ onClose, onScannedValue }: QrScannerStubProps) {
         }
         if (!active) return;
         if (perm !== "granted") {
-          setStatusText("Camera permission is needed to scan QR codes.");
+          setStatusText("Camera permission is needed to scan live. You can also choose a QR photo below.");
           return;
         }
         const scanned = await scan({
@@ -64,9 +75,41 @@ export function QrScannerStub({ onClose, onScannedValue }: QrScannerStubProps) {
     return () => {
       active = false;
       document.documentElement.classList.remove("pg-scanner-active");
+      setTorchNative(false);
       void cancel().catch(() => {});
     };
   }, [onScannedValue]);
+
+  const handleToggleTorch = () => {
+    const next = !torchOn;
+    const changed = setTorchNative(next);
+    if (changed || !isNativeMobile) {
+      setTorchOn(next);
+    } else {
+      setStatusText("Flashlight could not be switched while the camera is locked.");
+    }
+  };
+
+  const handlePickQrPhoto = async (file: File) => {
+    if (typeof window === "undefined" || !window.BarcodeDetector) {
+      setStatusText("QR photo decoding is not supported on this browser view. Point the camera at the QR code instead.");
+      return;
+    }
+    try {
+      const bitmap = await createImageBitmap(file);
+      const detector = new window.BarcodeDetector({ formats: ["qr_code"] });
+      const codes = await detector.detect(bitmap);
+      bitmap.close?.();
+      const first = codes.find((c) => c.rawValue && c.rawValue.trim())?.rawValue;
+      if (first) {
+        onScannedValue(first.trim());
+      } else {
+        setStatusText("No QR code found in that photo. Try a clearer crop.");
+      }
+    } catch {
+      setStatusText("Could not read a QR code from that photo.");
+    }
+  };
 
   return (
     <div
@@ -74,12 +117,25 @@ export function QrScannerStub({ onClose, onScannedValue }: QrScannerStubProps) {
         isNativeMobile ? "bg-black/35" : "bg-[#121C1B]"
       }`}
     >
+      <input
+        ref={photoInputRef}
+        type="file"
+        accept="image/*"
+        aria-label="Choose QR photo"
+        className="hidden"
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          if (f) void handlePickQrPhoto(f);
+          e.target.value = "";
+        }}
+      />
+
       <header className="flex items-center justify-between">
         <button
           type="button"
           onClick={onClose}
           aria-label="Close scanner"
-          className="flex h-11 w-11 items-center justify-center rounded-full border border-white/25 bg-white/15 backdrop-blur-md"
+          className="flex h-11 w-11 items-center justify-center rounded-full border border-white/25 bg-white/15 backdrop-blur-md transition-transform active:scale-95"
         >
           <X className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
         </button>
@@ -88,10 +144,10 @@ export function QrScannerStub({ onClose, onScannedValue }: QrScannerStubProps) {
 
         <button
           type="button"
-          onClick={() => setTorchOn((v) => !v)}
+          onClick={handleToggleTorch}
           aria-label="Toggle torch"
           aria-pressed={torchOn}
-          className={`flex h-11 w-11 items-center justify-center rounded-full border backdrop-blur-md ${
+          className={`flex h-11 w-11 items-center justify-center rounded-full border backdrop-blur-md transition-transform active:scale-95 ${
             torchOn ? "border-[#2DD4BF] bg-[#0F766E]/60" : "border-white/25 bg-white/15"
           }`}
         >
@@ -140,8 +196,8 @@ export function QrScannerStub({ onClose, onScannedValue }: QrScannerStubProps) {
         </div>
         <button
           type="button"
-          onClick={onClose}
-          className="inline-flex min-h-[44px] items-center gap-2 text-sm font-medium text-white/85"
+          onClick={() => photoInputRef.current?.click()}
+          className="inline-flex min-h-[44px] items-center gap-2 text-sm font-medium text-white/90 transition-opacity active:opacity-75"
         >
           <Image className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
           Choose from photos

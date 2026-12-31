@@ -1,5 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { clear as clearClipboardNative, readText, writeText } from "@tauri-apps/plugin-clipboard-manager";
+import { openUrl as openExternalNative } from "@tauri-apps/plugin-opener";
 import {
   fallbackAnalyzeHeaders,
   fallbackAnalyzeLink,
@@ -82,6 +83,7 @@ declare global {
       getAppPermissions?: () => string;
       getSystemUpdates?: () => string;
       openSettings?: (target: string, packageName: string) => boolean;
+      setTorch?: (enabled: boolean) => boolean;
     };
   }
 }
@@ -272,21 +274,31 @@ export async function inspectPhotoMetaOffline(
 export async function cleanPhotoMetaOffline(
   fileName: string,
   base64Data: string,
-  options: { randomizeFilename: boolean; randomizeGps: boolean; saveToHistory?: boolean }
+  options: {
+    randomizeFilename: boolean;
+    randomizeGps: boolean;
+    preferredFileName?: string;
+    saveToHistory?: boolean;
+  }
 ): Promise<CleanPhotoResult> {
   if (!isTauriRuntime()) {
-    return fallbackCleanPhotoMeta(
+    const res = fallbackCleanPhotoMeta(
       fileName,
       base64Data,
       options.randomizeFilename,
       options.randomizeGps
     );
+    if (options.preferredFileName?.trim()) {
+      return { ...res, suggestedFileName: options.preferredFileName.trim() };
+    }
+    return res;
   }
   return invoke<CleanPhotoResult>("clean_photo_meta", {
     fileName,
     base64Data,
     randomizeFilename: options.randomizeFilename,
     randomizeGps: options.randomizeGps,
+    preferredFileName: options.preferredFileName?.trim() || null,
     saveToHistory: options.saveToHistory ?? true,
   });
 }
@@ -533,4 +545,31 @@ export function openAndroidSettingsNative(target: string, packageName = ""): boo
     }
   }
   return false;
+}
+
+export function setTorchNative(enabled: boolean): boolean {
+  if (typeof window !== "undefined" && window.PocketGuardNative?.setTorch) {
+    try {
+      return Boolean(window.PocketGuardNative.setTorch(enabled));
+    } catch {
+      return false;
+    }
+  }
+  return false;
+}
+
+export async function openExternalUrl(url: string): Promise<void> {
+  const safe = url.trim();
+  if (!/^https?:\/\//i.test(safe)) return;
+  if (isTauriRuntime()) {
+    try {
+      await openExternalNative(safe);
+      return;
+    } catch {
+      // fall through
+    }
+  }
+  if (typeof window !== "undefined") {
+    window.open(safe, "_blank", "noopener,noreferrer");
+  }
 }

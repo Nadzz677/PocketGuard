@@ -12,6 +12,7 @@ import {
   X,
 } from "lucide-react";
 import { Card, ExplainerBox, TopBar, VerdictPill } from "../../components/ui";
+import { openExternalUrl } from "../../lib/tauri";
 import type { TrustPageId } from "../../types/navigation";
 
 interface TrustPageViewProps {
@@ -235,15 +236,14 @@ export function TrustPageView({ pageId, onBack }: TrustPageViewProps) {
             <p className="pt-1 text-center text-xs" style={{ color: "var(--pg-text-muted)" }}>
               Want to verify how it works? Review the source code on GitHub.
             </p>
-            <a
-              href="https://github.com/Nadzz677/PocketGuard"
-              target="_blank"
-              rel="noreferrer"
+            <button
+              type="button"
+              onClick={() => void openExternalUrl("https://github.com/Nadzz677/PocketGuard")}
               className="pg-btn-secondary w-full gap-2"
             >
               <span>View GitHub</span>
               <ExternalLink className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-            </a>
+            </button>
           </>
         )}
 
@@ -304,7 +304,9 @@ export function TrustPageView({ pageId, onBack }: TrustPageViewProps) {
               <div className="font-semibold" style={{ color: "var(--pg-text-secondary)" }}>
                 Last updated: December 2026
               </div>
-              <div className="mt-0.5 text-[#0F766E]">Developer: github.com/Nadzz677</div>
+              <div className="mt-0.5" style={{ color: "var(--pg-accent)" }}>
+                Developer: github.com/Nadzz677
+              </div>
             </div>
           </>
         )}

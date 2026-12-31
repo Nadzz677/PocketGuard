@@ -124,6 +124,6 @@ describe("Phase 4 Phone, Accounts & Device Checkup Tools", () => {
     expect(screen.getByText("Android OS version")).toBeInTheDocument();
     expect(screen.getByText("Android security patch")).toBeInTheDocument();
     expect(screen.getByText("Google Play services")).toBeInTheDocument();
-    expect(screen.getByText("Android System WebView")).toBeInTheDocument();
+    expect(screen.getByText("In-app browser engine (WebView)")).toBeInTheDocument();
   });
 });
