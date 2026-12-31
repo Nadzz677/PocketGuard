@@ -89,16 +89,23 @@ describe("Phase 4 Phone, Accounts & Device Checkup Tools", () => {
     });
   });
 
-  it("updates progress bar when toggling checklist items in AccountChecklistView", async () => {
+  it("updates progress bar and filters big vs everyday items in AccountChecklistView", async () => {
     render(<AccountChecklistView onBack={vi.fn()} />);
 
-    expect(screen.getByText("0 of 5 completed")).toBeInTheDocument();
+    expect(screen.getByText("0 of 14 completed")).toBeInTheDocument();
+    expect(screen.getByText("BIG ESSENTIALS")).toBeInTheDocument();
+    expect(screen.getByText("SMALL EVERYDAY HABITS")).toBeInTheDocument();
+
     const firstBox = screen.getByRole("checkbox", { name: /Turn on 2-step login on email/i });
     fireEvent.click(firstBox);
 
     await waitFor(() => {
-      expect(screen.getByText("1 of 5 completed")).toBeInTheDocument();
+      expect(screen.getByText("1 of 14 completed")).toBeInTheDocument();
     });
+
+    fireEvent.click(screen.getByRole("tab", { name: "Everyday" }));
+    expect(screen.queryByText("BIG ESSENTIALS")).not.toBeInTheDocument();
+    expect(screen.getByText("SMALL EVERYDAY HABITS")).toBeInTheDocument();
   });
 
   it("supports all 8 emergency recovery scenarios in EmergencyPlaybookView", () => {

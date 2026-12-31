@@ -39,11 +39,22 @@ pub const DEFAULT_SETTINGS: &[(&str, &str)] = &[
 ];
 
 const DEFAULT_CHECKLIST: &[(&str, &str, &str)] = &[
+    // Big essentials (6)
     ("email_2fa", "Turn on 2-step login on email", "Gmail or Outlook"),
-    ("unique_bank_pw", "Use unique bank password", "Different from other apps"),
-    ("chat_pin", "Add chat PIN lock", "WhatsApp or Telegram"),
-    ("google_devices", "Review saved Google devices", "Sign out old phones"),
-    ("recovery_codes", "Save recovery codes offline", "Print or store safely"),
+    ("unique_bank_pw", "Use a unique bank password", "Different from every other app"),
+    ("chat_pin", "Add chat PIN lock", "WhatsApp or Telegram 2-step PIN"),
+    ("sim_lock_pin", "Lock your SIM or telco account", "Stops SIM-swap OTP theft"),
+    ("recovery_codes", "Save recovery codes offline", "Print or store safely at home"),
+    ("bank_alerts", "Turn on instant bank alerts", "Notify on every card or transfer"),
+    // Small everyday habits (8)
+    ("google_devices", "Review saved Google devices", "Sign out old phones or laptops"),
+    ("social_privacy", "Limit phone lookup on social apps", "Instagram, TikTok & Facebook"),
+    ("email_forwarding", "Check hidden email forwarding", "Confirm no unknown rules exist"),
+    ("app_logins", "Remove old third-party app logins", "Clean up 'Sign in with Google'"),
+    ("cloud_backup", "Check encrypted phone backup", "Keep photos & contacts safe if lost"),
+    ("find_my_device", "Confirm Find My Device is on", "Lock or erase remotely if stolen"),
+    ("browser_autofill", "Review saved cards in browsers", "Remove cards from unused browsers"),
+    ("recovery_contact", "Update recovery phone & email", "Remove old numbers you no longer own"),
 ];
 
 pub fn open_db(path: &Path) -> Result<Connection> {
@@ -224,7 +235,7 @@ mod tests {
         assert_eq!(settings.get("theme").map(String::as_str), Some("system"));
 
         let checklist = list_checklist(&conn).expect("load checklist");
-        assert_eq!(checklist.len(), 5);
+        assert_eq!(checklist.len(), 14);
         assert!(checklist.iter().all(|item| !item.completed));
     }
 

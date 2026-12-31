@@ -50,10 +50,19 @@ export interface ChecklistItem {
 
 export const DEFAULT_CHECKLIST_ITEMS: ChecklistItem[] = [
   { id: "email_2fa", title: "Turn on 2-step login on email", subtitle: "Gmail or Outlook", completed: false },
-  { id: "unique_bank_pw", title: "Use unique bank password", subtitle: "Different from other apps", completed: false },
-  { id: "chat_pin", title: "Add chat PIN lock", subtitle: "WhatsApp or Telegram", completed: false },
-  { id: "google_devices", title: "Review saved Google devices", subtitle: "Sign out old phones", completed: false },
-  { id: "recovery_codes", title: "Save recovery codes offline", subtitle: "Print or store safely", completed: false },
+  { id: "unique_bank_pw", title: "Use a unique bank password", subtitle: "Different from every other app", completed: false },
+  { id: "chat_pin", title: "Add chat PIN lock", subtitle: "WhatsApp or Telegram 2-step PIN", completed: false },
+  { id: "sim_lock_pin", title: "Lock your SIM or telco account", subtitle: "Stops SIM-swap OTP theft", completed: false },
+  { id: "recovery_codes", title: "Save recovery codes offline", subtitle: "Print or store safely at home", completed: false },
+  { id: "bank_alerts", title: "Turn on instant bank alerts", subtitle: "Notify on every card or transfer", completed: false },
+  { id: "google_devices", title: "Review saved Google devices", subtitle: "Sign out old phones or laptops", completed: false },
+  { id: "social_privacy", title: "Limit phone lookup on social apps", subtitle: "Instagram, TikTok & Facebook", completed: false },
+  { id: "email_forwarding", title: "Check hidden email forwarding", subtitle: "Confirm no unknown rules exist", completed: false },
+  { id: "app_logins", title: "Remove old third-party app logins", subtitle: "Clean up 'Sign in with Google'", completed: false },
+  { id: "cloud_backup", title: "Check encrypted phone backup", subtitle: "Keep photos & contacts safe if lost", completed: false },
+  { id: "find_my_device", title: "Confirm Find My Device is on", subtitle: "Lock or erase remotely if stolen", completed: false },
+  { id: "browser_autofill", title: "Review saved cards in browsers", subtitle: "Remove cards from unused browsers", completed: false },
+  { id: "recovery_contact", title: "Update recovery phone & email", subtitle: "Remove old numbers you no longer own", completed: false },
 ];
 
 export interface NetworkSnapshot {

@@ -235,14 +235,14 @@ export const TOOLS_CATALOG: ToolDefinition[] = [
   {
     id: "account-checklist",
     title: "Account checklist",
-    subtitle: "Lock down email, banking & chats",
+    subtitle: "6 big essentials & 8 everyday habits",
     section: "phone",
     sectionTitle: "Phone & accounts",
     icon: ListChecks,
     accent: "#0D9488",
-    keywords: ["2fa", "whatsapp", "google", "recovery", "banking"],
+    keywords: ["2fa", "whatsapp", "google", "recovery", "banking", "sim"],
     explainer:
-      "Five small habits that stop most account takeovers. Tick each one off as you go. Your progress stays on this phone.",
+      "Big essentials and small everyday habits that stop most account takeovers. Tick each one off as you go. Your progress stays on this phone.",
   },
   {
     id: "emergency-playbook",
