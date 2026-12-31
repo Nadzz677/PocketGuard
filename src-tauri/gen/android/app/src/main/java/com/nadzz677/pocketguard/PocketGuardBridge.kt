@@ -15,7 +15,13 @@ import android.net.NetworkCapabilities
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
+import android.view.HapticFeedbackConstants
+import android.view.WindowManager
+import androidx.biometric.BiometricManager
+import androidx.biometric.BiometricPrompt
+import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
+import androidx.fragment.app.FragmentActivity
 import org.json.JSONArray
 import org.json.JSONObject
 import java.text.SimpleDateFormat
@@ -403,8 +409,69 @@ object PocketGuardBridge {
         }
     }
 
-    /** Phase 5: BiometricPrompt app lock availability stub. */
-    fun isAppLockSupported(): Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
+    /** Check whether Android Biometric or device PIN/pattern/password lock is available. */
+    fun canUseAppLock(context: Context): Boolean {
+        val km = context.getSystemService(Context.KEYGUARD_SERVICE) as? KeyguardManager
+        if (km?.isDeviceSecure == true) return true
+        val bm = BiometricManager.from(context)
+        val status = bm.canAuthenticate(
+            BiometricManager.Authenticators.BIOMETRIC_STRONG or
+                BiometricManager.Authenticators.DEVICE_CREDENTIAL
+        )
+        return status == BiometricManager.BIOMETRIC_SUCCESS
+    }
+
+    /** Launch native Android BiometricPrompt with device PIN/pattern fallback. */
+    fun authenticateBiometric(
+        activity: FragmentActivity,
+        reason: String,
+        onResult: (Boolean, String?) -> Unit
+    ) {
+        activity.runOnUiThread {
+            if (!canUseAppLock(activity)) {
+                onResult(false, "Set a screen PIN, pattern, or fingerprint in Android Settings first.")
+                return@runOnUiThread
+            }
+            try {
+                val executor = ContextCompat.getMainExecutor(activity)
+                val prompt = BiometricPrompt(
+                    activity,
+                    executor,
+                    object : BiometricPrompt.AuthenticationCallback() {
+                        override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
+                            onResult(true, null)
+                        }
+
+                        override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
+                            onResult(false, errString.toString())
+                        }
+                    }
+                )
+                val info = BiometricPrompt.PromptInfo.Builder()
+                    .setTitle("Unlock PocketGuard")
+                    .setSubtitle(reason.ifBlank { "Verify with fingerprint, face, or phone PIN" })
+                    .setAllowedAuthenticators(
+                        BiometricManager.Authenticators.BIOMETRIC_STRONG or
+                            BiometricManager.Authenticators.DEVICE_CREDENTIAL
+                    )
+                    .build()
+                prompt.authenticate(info)
+            } catch (e: Exception) {
+                onResult(false, e.message ?: "Could not open biometric prompt.")
+            }
+        }
+    }
+
+    /** Toggle FLAG_SECURE to hide app preview in Recents and block screenshots. */
+    fun setScreenPrivacy(activity: Activity, enabled: Boolean) {
+        activity.runOnUiThread {
+            if (enabled) {
+                activity.window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+            } else {
+                activity.window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+            }
+        }
+    }
 
     /** Sync Android status bar and navigation bar icon contrast with Light / Dark theme. */
     fun syncSystemBars(activity: Activity, isDark: Boolean) {
@@ -415,9 +482,11 @@ object PocketGuardBridge {
         }
     }
 
-    /** Phase 5: Subtle tactile haptics stub. */
-    fun triggerLightHaptic(@Suppress("UNUSED_PARAMETER") activity: Activity) {
-        // Implemented in Phase 5 via HapticFeedbackConstants
+    /** Subtle native Android tactile feedback on key taps and toggles. */
+    fun triggerLightHaptic(activity: Activity) {
+        activity.runOnUiThread {
+            activity.window.decorView.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+        }
     }
 
     fun buildBackEventScript(): String =

@@ -1,4 +1,4 @@
-import { Check, Copy, ExternalLink } from "lucide-react";
+import { Check, Copy, ExternalLink, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { Card, VerdictPill, type VerdictStatus } from "../../components/ui";
 import { copyToClipboard, openExternalUrl } from "../../lib/tauri";
@@ -10,6 +10,8 @@ export interface VerdictSheetData {
   reasons: string[];
   cleanLink?: string;
   openUrl?: string;
+  copyText?: string;
+  onDelete?: () => void;
 }
 
 interface VerdictSheetProps {
@@ -22,9 +24,11 @@ export function VerdictSheet({ data, onClose }: VerdictSheetProps) {
 
   if (!data) return null;
 
+  const copyPayload = data.cleanLink ?? data.copyText;
+
   const handleCopy = async () => {
-    if (!data.cleanLink) return;
-    await copyToClipboard(data.cleanLink);
+    if (!copyPayload) return;
+    await copyToClipboard(copyPayload);
     setCopied(true);
     window.setTimeout(() => setCopied(false), 1800);
   };
@@ -82,17 +86,17 @@ export function VerdictSheet({ data, onClose }: VerdictSheetProps) {
         </div>
 
         <div className="space-y-2.5">
-          {data.cleanLink && (
+          {copyPayload && (
             <button type="button" onClick={handleCopy} className="pg-btn-primary w-full gap-2">
               {copied ? (
                 <>
                   <Check className="h-4 w-4" strokeWidth={2.2} />
-                  <span>Copied clean link</span>
+                  <span>{data.cleanLink ? "Copied clean link" : "Copied details"}</span>
                 </>
               ) : (
                 <>
                   <Copy className="h-4 w-4" strokeWidth={1.85} />
-                  <span>Copy clean link</span>
+                  <span>{data.cleanLink ? "Copy clean link" : "Copy details"}</span>
                 </>
               )}
             </button>
@@ -106,6 +110,21 @@ export function VerdictSheet({ data, onClose }: VerdictSheetProps) {
             >
               <span>Open link</span>
               <ExternalLink className="h-4 w-4" strokeWidth={1.85} />
+            </button>
+          )}
+
+          {data.onDelete && (
+            <button
+              type="button"
+              onClick={() => {
+                data.onDelete?.();
+                onClose();
+              }}
+              className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 text-sm font-semibold"
+              style={{ color: "var(--pg-suspicious-fg)" }}
+            >
+              <Trash2 className="h-4 w-4" strokeWidth={1.85} aria-hidden="true" />
+              <span>Delete from history</span>
             </button>
           )}
 

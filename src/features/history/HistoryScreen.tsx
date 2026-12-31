@@ -12,6 +12,24 @@ interface HistoryScreenProps {
 
 const FILTERS = ["All", "Links", "QR", "Files", "Messages"] as const;
 
+type DateGroup = "TODAY" | "YESTERDAY" | "EARLIER";
+
+function resolveDateGroup(createdAt: string): DateGroup {
+  if (!createdAt) return "TODAY";
+  const iso = createdAt.includes("T") ? createdAt : `${createdAt.replace(" ", "T")}Z`;
+  const parsed = new Date(iso);
+  if (Number.isNaN(parsed.getTime())) return "TODAY";
+
+  const now = new Date();
+  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const startOfYesterday = startOfToday - 24 * 60 * 60 * 1000;
+  const entryMs = parsed.getTime();
+
+  if (entryMs >= startOfToday) return "TODAY";
+  if (entryMs >= startOfYesterday) return "YESTERDAY";
+  return "EARLIER";
+}
+
 export function HistoryScreen({
   entries,
   onClearHistory,
@@ -30,6 +48,15 @@ export function HistoryScreen({
       item.summary.toLowerCase().includes(query.toLowerCase());
     return matchFilter && matchQuery;
   });
+
+  const groups: Array<{ label: DateGroup; items: HistoryEntry[] }> = (
+    ["TODAY", "YESTERDAY", "EARLIER"] as DateGroup[]
+  )
+    .map((label) => ({
+      label,
+      items: filtered.filter((entry) => resolveDateGroup(entry.createdAt) === label),
+    }))
+    .filter((g) => g.items.length > 0);
 
   return (
     <div className="pg-safe-top pg-safe-bottom-scroll mx-auto w-full max-w-[430px] space-y-4 px-5">
@@ -93,25 +120,37 @@ export function HistoryScreen({
           </p>
         </Card>
       ) : (
-        <div className="space-y-2.5">
-          {filtered.map((entry) => (
-            <button
-              key={entry.id}
-              type="button"
-              onClick={() => onSelectEntry?.(entry)}
-              className="pg-card flex w-full items-center justify-between gap-3 p-3.5 text-left transition-transform active:scale-[0.99]"
-            >
-              <div className="min-w-0 flex-1">
-                <div className="truncate text-sm font-semibold">{entry.title}</div>
-                <div className="truncate text-xs" style={{ color: "var(--pg-text-muted)" }}>
-                  {entry.summary}
-                </div>
-                <div className="mt-0.5 text-[11px]" style={{ color: "var(--pg-text-muted)" }}>
-                  {entry.category.toUpperCase()} · {formatRelativeTime(entry.createdAt)}
-                </div>
+        <div className="space-y-4">
+          {groups.map((group) => (
+            <section key={group.label} className="space-y-2.5">
+              <h2
+                className="px-1 text-[11px] font-semibold tracking-wider"
+                style={{ color: "var(--pg-text-secondary)" }}
+              >
+                {group.label}
+              </h2>
+              <div className="space-y-2.5">
+                {group.items.map((entry) => (
+                  <button
+                    key={entry.id}
+                    type="button"
+                    onClick={() => onSelectEntry?.(entry)}
+                    className="pg-card flex w-full items-center justify-between gap-3 p-3.5 text-left transition-transform active:scale-[0.99]"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <div className="truncate text-sm font-semibold">{entry.title}</div>
+                      <div className="truncate text-xs" style={{ color: "var(--pg-text-muted)" }}>
+                        {entry.summary}
+                      </div>
+                      <div className="mt-0.5 text-[11px]" style={{ color: "var(--pg-text-muted)" }}>
+                        {entry.category.toUpperCase()} · {formatRelativeTime(entry.createdAt)}
+                      </div>
+                    </div>
+                    <VerdictPill status={entry.verdict} compact />
+                  </button>
+                ))}
               </div>
-              <VerdictPill status={entry.verdict} compact />
-            </button>
+            </section>
           ))}
         </div>
       )}

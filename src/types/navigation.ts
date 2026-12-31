@@ -21,9 +21,11 @@ export type ToolId =
   | "message-scam";
 
 export type TrustPageId =
+  | "privacy-receipt"
   | "privacy-policy"
   | "what-we-do"
   | "how-checks-work"
+  | "open-source"
   | "terms";
 
 export type ScreenRoute =

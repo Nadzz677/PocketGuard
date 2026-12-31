@@ -35,8 +35,10 @@ describe("Phase 4.5 Audit Bug Fixes & UX Polish", () => {
     render(
       <SettingsScreen
         settings={DEFAULT_APP_SETTINGS}
+        historyCount={2}
         onUpdateSetting={vi.fn()}
         onClearHistory={onClearHistory}
+        onResetAllData={vi.fn()}
         onReplayTour={vi.fn()}
         onOpenTrustPage={vi.fn()}
       />

@@ -32,6 +32,8 @@ pub const DEFAULT_SETTINGS: &[(&str, &str)] = &[
     ("online_breach_check", "false"),
     ("clipboard_auto_clear", "false"),
     ("app_lock", "false"),
+    ("haptics_enabled", "true"),
+    ("screen_privacy", "false"),
     ("theme", "system"),
     ("onboarding_completed", "false"),
 ];
@@ -162,6 +164,21 @@ pub fn clear_history(conn: &Connection) -> Result<()> {
     Ok(())
 }
 
+pub fn delete_history_item(conn: &Connection, id: i64) -> Result<()> {
+    conn.execute("DELETE FROM check_history WHERE id = ?1", params![id])?;
+    Ok(())
+}
+
+pub fn reset_all_data(conn: &Connection) -> Result<()> {
+    conn.execute("DELETE FROM check_history", [])?;
+    conn.execute("UPDATE account_checklist SET completed = 0", [])?;
+    for (key, value) in DEFAULT_SETTINGS {
+        let reset_val = if *key == "onboarding_completed" { "true" } else { *value };
+        set_setting(conn, key, reset_val)?;
+    }
+    Ok(())
+}
+
 pub fn list_checklist(conn: &Connection) -> Result<Vec<ChecklistItem>> {
     let mut stmt = conn.prepare(
         "SELECT id, title, subtitle, completed FROM account_checklist ORDER BY rowid ASC",
@@ -242,6 +259,30 @@ mod tests {
 
         clear_history(&conn).expect("clear history");
         assert!(list_history(&conn, 20).expect("list after clear").is_empty());
+    }
+
+    #[test]
+    fn delete_single_history_item_and_reset_all_data() {
+        let conn = Connection::open_in_memory().expect("in-memory sqlite");
+        init_db(&conn).expect("schema init");
+
+        let id1 = insert_history(&conn, "links", "a.example", "ok", "safe").unwrap();
+        let id2 = insert_history(&conn, "links", "b.example", "warn", "careful").unwrap();
+        delete_history_item(&conn, id1).unwrap();
+
+        let remaining = list_history(&conn, 10).unwrap();
+        assert_eq!(remaining.len(), 1);
+        assert_eq!(remaining[0].id, id2);
+
+        set_checklist_item(&conn, "email_2fa", true).unwrap();
+        set_setting(&conn, "online_breach_check", "true").unwrap();
+        reset_all_data(&conn).unwrap();
+
+        assert!(list_history(&conn, 10).unwrap().is_empty());
+        assert!(list_checklist(&conn).unwrap().iter().all(|i| !i.completed));
+        let settings = get_all_settings(&conn).unwrap();
+        assert_eq!(settings.get("online_breach_check").map(String::as_str), Some("false"));
+        assert_eq!(settings.get("onboarding_completed").map(String::as_str), Some("true"));
     }
 
     #[test]

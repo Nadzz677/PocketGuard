@@ -199,5 +199,35 @@ class MainActivity : TauriActivity() {
     fun setSystemBars(isDark: Boolean) {
       PocketGuardBridge.syncSystemBars(activity, isDark)
     }
+
+    @JavascriptInterface
+    fun haptic() {
+      PocketGuardBridge.triggerLightHaptic(activity)
+    }
+
+    @JavascriptInterface
+    fun setScreenPrivacy(enabled: Boolean) {
+      PocketGuardBridge.setScreenPrivacy(activity, enabled)
+    }
+
+    @JavascriptInterface
+    fun canUseAppLock(): Boolean {
+      return PocketGuardBridge.canUseAppLock(activity)
+    }
+
+    @JavascriptInterface
+    fun requestBiometricAuth(reason: String) {
+      PocketGuardBridge.authenticateBiometric(activity, reason) { ok, error ->
+        val payload = JSONObject()
+        payload.put("ok", ok)
+        if (!error.isNullOrBlank()) {
+          payload.put("error", error)
+        }
+        val js = "window.dispatchEvent(new CustomEvent('pocketguard:auth-result', { detail: $payload }));"
+        activity.activeWebView?.post {
+          activity.activeWebView?.evaluateJavascript(js, null)
+        }
+      }
+    }
   }
 }

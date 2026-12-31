@@ -85,6 +85,10 @@ declare global {
       openSettings?: (target: string, packageName: string) => boolean;
       setTorch?: (enabled: boolean) => boolean;
       setSystemBars?: (isDark: boolean) => void;
+      haptic?: () => void;
+      setScreenPrivacy?: (enabled: boolean) => void;
+      canUseAppLock?: () => boolean;
+      requestBiometricAuth?: (reason: string) => void;
     };
   }
 }
@@ -95,6 +99,8 @@ export interface AppSettings {
   online_breach_check: boolean;
   clipboard_auto_clear: boolean;
   app_lock: boolean;
+  haptics_enabled: boolean;
+  screen_privacy: boolean;
   theme: "system" | "light" | "dark";
   onboarding_completed: boolean;
 }
@@ -105,6 +111,8 @@ export const DEFAULT_APP_SETTINGS: AppSettings = {
   online_breach_check: false,
   clipboard_auto_clear: false,
   app_lock: false,
+  haptics_enabled: true,
+  screen_privacy: false,
   theme: "system",
   onboarding_completed: false,
 };
@@ -134,6 +142,8 @@ export async function loadSettings(): Promise<AppSettings> {
       online_breach_check: raw.online_breach_check === "true",
       clipboard_auto_clear: raw.clipboard_auto_clear === "true",
       app_lock: raw.app_lock === "true",
+      haptics_enabled: raw.haptics_enabled !== "false",
+      screen_privacy: raw.screen_privacy === "true",
       theme: (raw.theme as AppSettings["theme"]) || "system",
       onboarding_completed: raw.onboarding_completed === "true",
     };
@@ -170,6 +180,28 @@ export async function clearAllHistory(): Promise<void> {
   }
   try {
     await invoke("clear_history");
+  } catch {
+    // Fallback silently
+  }
+}
+
+export async function deleteHistoryEntry(id: number): Promise<void> {
+  if (!isTauriRuntime()) {
+    return;
+  }
+  try {
+    await invoke("delete_history_item", { id });
+  } catch {
+    // Fallback silently
+  }
+}
+
+export async function resetAllLocalData(): Promise<void> {
+  if (!isTauriRuntime()) {
+    return;
+  }
+  try {
+    await invoke("reset_all_data");
   } catch {
     // Fallback silently
   }
@@ -381,23 +413,27 @@ export async function saveCleanFileToDevice(
 }
 
 export async function copyToClipboard(text: string): Promise<boolean> {
+  let ok = false;
   if (isTauriRuntime()) {
     try {
       await writeText(text);
-      return true;
+      ok = true;
     } catch {
       // fall through
     }
   }
-  if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
+  if (!ok && typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
     try {
       await navigator.clipboard.writeText(text);
-      return true;
+      ok = true;
     } catch {
-      return false;
+      ok = false;
     }
   }
-  return false;
+  if (ok && typeof window !== "undefined") {
+    window.dispatchEvent(new CustomEvent("pocketguard:copied"));
+  }
+  return ok;
 }
 
 export async function readFromClipboard(): Promise<string> {
@@ -568,6 +604,63 @@ export function syncSystemBarsNative(isDark: boolean): void {
       // ignore in non-native environments
     }
   }
+}
+
+export function triggerHapticNative(enabled = true): void {
+  if (!enabled) return;
+  if (typeof window !== "undefined" && window.PocketGuardNative?.haptic) {
+    try {
+      window.PocketGuardNative.haptic();
+    } catch {
+      // ignore
+    }
+  }
+}
+
+export function setScreenPrivacyNative(enabled: boolean): void {
+  if (typeof window !== "undefined" && window.PocketGuardNative?.setScreenPrivacy) {
+    try {
+      window.PocketGuardNative.setScreenPrivacy(enabled);
+    } catch {
+      // ignore
+    }
+  }
+}
+
+export function canUseAppLockNative(): boolean {
+  if (typeof window !== "undefined" && window.PocketGuardNative?.canUseAppLock) {
+    try {
+      return Boolean(window.PocketGuardNative.canUseAppLock());
+    } catch {
+      return false;
+    }
+  }
+  return true;
+}
+
+export function requestBiometricAuthNative(
+  reason: string
+): Promise<{ ok: boolean; error?: string }> {
+  if (typeof window === "undefined" || !window.PocketGuardNative?.requestBiometricAuth) {
+    return Promise.resolve({ ok: true });
+  }
+  return new Promise((resolve) => {
+    const handler = (event: Event) => {
+      window.removeEventListener("pocketguard:auth-result", handler);
+      const custom = event as CustomEvent<{ ok?: boolean; error?: string }>;
+      resolve({
+        ok: Boolean(custom.detail?.ok),
+        error: custom.detail?.error,
+      });
+    };
+    window.addEventListener("pocketguard:auth-result", handler);
+    try {
+      window.PocketGuardNative!.requestBiometricAuth!(reason);
+    } catch (err) {
+      window.removeEventListener("pocketguard:auth-result", handler);
+      resolve({ ok: false, error: err instanceof Error ? err.message : "Authentication failed." });
+    }
+  });
 }
 
 export async function openExternalUrl(url: string): Promise<void> {

@@ -99,6 +99,18 @@ fn clear_history(state: State<'_, DbState>) -> Result<(), String> {
 }
 
 #[tauri::command]
+fn delete_history_item(state: State<'_, DbState>, id: i64) -> Result<(), String> {
+    let conn = state.0.lock().map_err(|_| "Database lock error".to_string())?;
+    db::delete_history_item(&conn, id).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn reset_all_data(state: State<'_, DbState>) -> Result<(), String> {
+    let conn = state.0.lock().map_err(|_| "Database lock error".to_string())?;
+    db::reset_all_data(&conn).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
 fn get_checklist(state: State<'_, DbState>) -> Result<Vec<ChecklistItem>, String> {
     let conn = state.0.lock().map_err(|_| "Database lock error".to_string())?;
     db::list_checklist(&conn).map_err(|e| e.to_string())
@@ -356,6 +368,8 @@ pub fn run() {
             set_setting,
             get_history,
             clear_history,
+            delete_history_item,
+            reset_all_data,
             get_checklist,
             toggle_checklist_item,
             check_link,

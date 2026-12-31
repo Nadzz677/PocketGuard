@@ -2,7 +2,8 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { BottomPillNav, type NavTab } from "./components/ui";
 import { ExitConfirmDialog } from "./features/exit/ExitConfirmDialog";
 import { HistoryScreen } from "./features/history/HistoryScreen";
-import { HomeScreen } from "./features/home/HomeScreen";
+import { formatRelativeTime, HomeScreen } from "./features/home/HomeScreen";
+import { AppLockOverlay } from "./features/lock/AppLockOverlay";
 import { OnboardingFlow } from "./features/onboarding/OnboardingFlow";
 import { QrScannerStub } from "./features/scan/QrScannerStub";
 import { SettingsScreen } from "./features/settings/SettingsScreen";
@@ -31,12 +32,18 @@ import {
   checkLinkOffline,
   checkMessageScamOffline,
   clearAllHistory,
+  clearClipboard,
   DEFAULT_APP_SETTINGS,
+  deleteHistoryEntry,
   exitApp,
   getDeviceCheckupNative,
   loadHistory,
   loadSettings,
+  requestBiometricAuthNative,
+  resetAllLocalData,
   saveSetting,
+  setScreenPrivacyNative,
+  triggerHapticNative,
   type AppSettings,
   type DeviceCheckupReport,
   type HistoryEntry,
@@ -61,7 +68,11 @@ export function App() {
   const [enteringFromTour, setEnteringFromTour] = useState(false);
   const [verdictData, setVerdictData] = useState<VerdictSheetData | null>(null);
   const [prefillLookalike, setPrefillLookalike] = useState<string | undefined>(undefined);
+  const [appLocked, setAppLocked] = useState(false);
+  const [lockError, setLockError] = useState<string | null>(null);
   const themeInitializedRef = useRef(false);
+  const wasBackgroundedRef = useRef(false);
+  const clipboardTimerRef = useRef<number | null>(null);
   const scrollPositionsRef = useRef<Record<NavTab, number>>({
     home: 0,
     tools: 0,
@@ -75,6 +86,17 @@ export function App() {
 
   const refreshCheckup = useCallback(() => {
     setCheckup(getDeviceCheckupNative());
+  }, []);
+
+  const promptUnlock = useCallback(async () => {
+    setLockError(null);
+    const res = await requestBiometricAuthNative("Verify to open PocketGuard");
+    if (res.ok) {
+      setAppLocked(false);
+      setLockError(null);
+    } else if (res.error) {
+      setLockError(res.error);
+    }
   }, []);
 
   const pushRoute = useCallback(
@@ -106,20 +128,31 @@ export function App() {
 
   const openTool = useCallback(
     (toolId: ToolId) => {
+      triggerHapticNative(settings.haptics_enabled);
       setEnteringFromTour(false);
       pushRoute({ kind: "tool", toolId });
     },
-    [pushRoute]
+    [pushRoute, settings.haptics_enabled]
   );
 
-  const openHistoryVerdict = useCallback((entry: HistoryEntry) => {
-    setVerdictData({
-      verdict: entry.verdict,
-      title: entry.title,
-      subtitle: `Saved ${entry.category} check`,
-      reasons: [entry.summary],
-    });
+  const handleDeleteHistoryItem = useCallback((id: number) => {
+    setHistory((prev) => prev.filter((item) => item.id !== id));
+    void deleteHistoryEntry(id);
   }, []);
+
+  const openHistoryVerdict = useCallback(
+    (entry: HistoryEntry) => {
+      setVerdictData({
+        verdict: entry.verdict,
+        title: entry.title,
+        subtitle: `${entry.category.toUpperCase()} · ${formatRelativeTime(entry.createdAt)}`,
+        reasons: [entry.summary],
+        copyText: `${entry.title}: ${entry.summary}`,
+        onDelete: () => handleDeleteHistoryItem(entry.id),
+      });
+    },
+    [handleDeleteHistoryItem]
+  );
 
   const runSmartCheck = useCallback(
     async (rawValue: string, source: "links" | "qr" = "links") => {
@@ -185,19 +218,37 @@ export function App() {
       setSettings(loadedSettings);
       setHistory(loadedHistory);
       applyTheme(loadedSettings.theme);
+      setScreenPrivacyNative(loadedSettings.screen_privacy);
       if (loadedSettings.onboarding_completed) {
         setRoute({ kind: "tab", tab: "home" });
+        if (loadedSettings.app_lock) {
+          setAppLocked(true);
+          void promptUnlock();
+        }
       }
     })();
     return () => {
       active = false;
     };
-  }, []);
+  }, [promptUnlock]);
+
+  useEffect(() => {
+    setScreenPrivacyNative(settings.screen_privacy);
+  }, [settings.screen_privacy]);
 
   useEffect(() => {
     const onVisible = () => {
+      if (document.visibilityState === "hidden") {
+        wasBackgroundedRef.current = true;
+        return;
+      }
       if (document.visibilityState === "visible") {
         refreshCheckup();
+        if (wasBackgroundedRef.current && settings.app_lock && route.kind !== "onboarding") {
+          wasBackgroundedRef.current = false;
+          setAppLocked(true);
+          void promptUnlock();
+        }
       }
     };
     window.addEventListener("focus", refreshCheckup);
@@ -206,7 +257,35 @@ export function App() {
       window.removeEventListener("focus", refreshCheckup);
       document.removeEventListener("visibilitychange", onVisible);
     };
-  }, [refreshCheckup]);
+  }, [refreshCheckup, settings.app_lock, route.kind, promptUnlock]);
+
+  // Global 60-second auto-clear clipboard whenever enabled and anything is copied inside PocketGuard
+  useEffect(() => {
+    if (!settings.clipboard_auto_clear) {
+      if (clipboardTimerRef.current !== null) {
+        window.clearTimeout(clipboardTimerRef.current);
+        clipboardTimerRef.current = null;
+      }
+      return;
+    }
+    const scheduleClear = () => {
+      if (clipboardTimerRef.current !== null) {
+        window.clearTimeout(clipboardTimerRef.current);
+      }
+      clipboardTimerRef.current = window.setTimeout(() => {
+        void clearClipboard();
+        clipboardTimerRef.current = null;
+      }, 60_000);
+    };
+    window.addEventListener("pocketguard:copied", scheduleClear);
+    return () => {
+      window.removeEventListener("pocketguard:copied", scheduleClear);
+      if (clipboardTimerRef.current !== null) {
+        window.clearTimeout(clipboardTimerRef.current);
+        clipboardTimerRef.current = null;
+      }
+    };
+  }, [settings.clipboard_auto_clear]);
 
   useEffect(() => {
     const mode = route.kind === "onboarding" ? "light" : settings.theme;
@@ -225,6 +304,9 @@ export function App() {
   useEffect(() => {
     const handleBack = (event: Event) => {
       event.preventDefault();
+      if (appLocked) {
+        return;
+      }
       if (verdictData) {
         setVerdictData(null);
         return;
@@ -240,7 +322,7 @@ export function App() {
     };
     window.addEventListener("pocketguard:back", handleBack);
     return () => window.removeEventListener("pocketguard:back", handleBack);
-  }, [route, verdictData, popRoute]);
+  }, [route, verdictData, appLocked, popRoute]);
 
   useEffect(() => {
     const handleShared = (event: Event) => {
@@ -257,6 +339,7 @@ export function App() {
   }, [runSmartCheck]);
 
   const handleUpdateSetting = <K extends keyof AppSettings>(key: K, value: AppSettings[K]) => {
+    triggerHapticNative(settings.haptics_enabled);
     setSettings((prev) => ({ ...prev, [key]: value }));
     void saveSetting(key, value);
   };
@@ -270,8 +353,18 @@ export function App() {
   };
 
   const handleClearHistory = () => {
+    triggerHapticNative(settings.haptics_enabled);
     setHistory([]);
     void clearAllHistory();
+  };
+
+  const handleResetAllData = () => {
+    triggerHapticNative(settings.haptics_enabled);
+    setHistory([]);
+    setAppLocked(false);
+    setSettings({ ...DEFAULT_APP_SETTINGS, onboarding_completed: true });
+    setScreenPrivacyNative(false);
+    void resetAllLocalData();
   };
 
   const activeNavTab: NavTab =
@@ -337,13 +430,18 @@ export function App() {
         {route.kind === "tab" && route.tab === "settings" && (
           <SettingsScreen
             settings={settings}
+            historyCount={history.length}
             onUpdateSetting={handleUpdateSetting}
             onClearHistory={handleClearHistory}
+            onResetAllData={handleResetAllData}
             onReplayTour={() => {
               setRouteStack([]);
               setRoute({ kind: "onboarding" });
             }}
-            onOpenTrustPage={(pageId) => pushRoute({ kind: "trust", pageId })}
+            onOpenTrustPage={(pageId) => {
+              triggerHapticNative(settings.haptics_enabled);
+              pushRoute({ kind: "trust", pageId });
+            }}
           />
         )}
 
@@ -451,7 +549,12 @@ export function App() {
         )}
 
         {route.kind === "trust" && (
-          <TrustPageView pageId={route.pageId} onBack={popRoute} />
+          <TrustPageView
+            pageId={route.pageId}
+            historyCount={history.length}
+            onlineBreachEnabled={settings.online_breach_check}
+            onBack={popRoute}
+          />
         )}
       </main>
 
@@ -469,10 +572,12 @@ export function App() {
         <BottomPillNav
           activeTab={activeNavTab}
           onSelectTab={(tab) => {
+            triggerHapticNative(settings.haptics_enabled);
             setEnteringFromTour(false);
             pushRoute({ kind: "tab", tab });
           }}
           onScan={() => {
+            triggerHapticNative(settings.haptics_enabled);
             setEnteringFromTour(false);
             pushRoute({ kind: "scan" });
           }}
@@ -488,6 +593,12 @@ export function App() {
           setExitOpen(false);
           void exitApp();
         }}
+      />
+
+      <AppLockOverlay
+        open={appLocked}
+        error={lockError}
+        onUnlock={() => void promptUnlock()}
       />
     </div>
   );

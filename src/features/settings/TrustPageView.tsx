@@ -1,6 +1,7 @@
 import {
   Check,
   CloudOff,
+  Code2,
   ExternalLink,
   EyeOff,
   FileCheck2,
@@ -8,6 +9,7 @@ import {
   Link2,
   Lock,
   ShieldAlert,
+  ShieldCheck,
   UserX,
   X,
 } from "lucide-react";
@@ -17,38 +19,133 @@ import type { TrustPageId } from "../../types/navigation";
 
 interface TrustPageViewProps {
   pageId: TrustPageId;
+  historyCount?: number;
+  onlineBreachEnabled?: boolean;
   onBack: () => void;
 }
 
 const TITLES: Record<TrustPageId, string> = {
+  "privacy-receipt": "Permissions & data",
   "privacy-policy": "Privacy policy",
   "what-we-do": "What we do & don't",
   "how-checks-work": "How checks work",
+  "open-source": "Open-source credits",
   terms: "Terms & conditions",
 };
 
-export function TrustPageView({ pageId, onBack }: TrustPageViewProps) {
+export function TrustPageView({
+  pageId,
+  historyCount = 0,
+  onlineBreachEnabled = false,
+  onBack,
+}: TrustPageViewProps) {
   return (
     <div className="pg-safe-bottom-scroll mx-auto w-full max-w-[430px]">
       <TopBar title={TITLES[pageId]} onBack={onBack} />
 
       <div className="space-y-3.5 px-5 pt-2">
+        {pageId === "privacy-receipt" && (
+          <>
+            <ExplainerBox text="A transparent live summary of the minimal Android permissions PocketGuard uses and the data stored locally on this phone." />
+
+            <Card className="space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <ShieldCheck size={20} strokeWidth={2} style={{ color: "var(--pg-safe-fg)" }} />
+                  <span className="text-sm font-bold">Live local status</span>
+                </div>
+                <VerdictPill status="safe" compact />
+              </div>
+
+              <div className="space-y-2 border-t pt-2.5 text-xs" style={{ borderColor: "var(--pg-border)" }}>
+                <div className="flex items-center justify-between">
+                  <span style={{ color: "var(--pg-text-muted)" }}>Saved checks on device</span>
+                  <span className="font-semibold">{historyCount}</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span style={{ color: "var(--pg-text-muted)" }}>Optional online checks active</span>
+                  <span className="font-semibold">{onlineBreachEnabled ? "1 (Breach check)" : "0 (100% offline)"}</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span style={{ color: "var(--pg-text-muted)" }}>Analytics & ad SDKs</span>
+                  <span className="font-semibold" style={{ color: "var(--pg-safe-fg)" }}>
+                    None (0)
+                  </span>
+                </div>
+              </div>
+            </Card>
+
+            <div
+              className="pt-1 text-[11px] font-semibold tracking-wider"
+              style={{ color: "var(--pg-text-secondary)" }}
+            >
+              ANDROID PERMISSIONS REQUESTED
+            </div>
+
+            <Card className="divide-y !py-1" style={{ borderColor: "var(--pg-border)" }}>
+              {[
+                {
+                  name: "Network state",
+                  why: "Read-only Wi-Fi, VPN, and Private DNS status on Device checkup.",
+                },
+                {
+                  name: "Camera (only when scanning QR)",
+                  why: "Asked only when you tap the Scan QR button, never in the background.",
+                },
+                {
+                  name: "Internet (opt-in only)",
+                  why: "Used only if you turn on Password breach check.",
+                },
+              ].map((perm) => (
+                <div key={perm.name} className="py-3" style={{ borderColor: "var(--pg-border)" }}>
+                  <div className="text-[13.5px] font-semibold">{perm.name}</div>
+                  <div className="mt-0.5 text-xs" style={{ color: "var(--pg-text-muted)" }}>
+                    {perm.why}
+                  </div>
+                </div>
+              ))}
+            </Card>
+
+            <div
+              className="pt-1 text-[11px] font-semibold tracking-wider"
+              style={{ color: "var(--pg-safe-fg)" }}
+            >
+              PERMISSIONS WE NEVER ASK FOR
+            </div>
+
+            <Card className="flex flex-wrap gap-2">
+              {["Location (GPS)", "Contacts", "SMS", "Call logs", "Microphone", "All-files access"].map(
+                (item) => (
+                  <span
+                    key={item}
+                    className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium"
+                    style={{
+                      backgroundColor: "var(--pg-surface-muted)",
+                      color: "var(--pg-text-secondary)",
+                    }}
+                  >
+                    <Check size={12} strokeWidth={2.4} style={{ color: "var(--pg-safe-fg)" }} />
+                    No {item}
+                  </span>
+                )
+              )}
+            </Card>
+          </>
+        )}
+
         {pageId === "privacy-policy" && (
           <>
             <ExplainerBox text="PocketGuard is built so you do not have to trust our servers, because there are none. Your links, photos, and passwords stay right on your phone." />
 
             <div className="grid grid-cols-2 gap-2.5">
               {[
-                { title: "No tracking", sub: "Zero analytics or ad SDKs", icon: EyeOff, accent: "#0F766E" },
-                { title: "No cloud server", sub: "No backend saves your data", icon: CloudOff, accent: "#4338CA" },
-                { title: "No account", sub: "Open and use right away", icon: UserX, accent: "#15803D" },
-                { title: "Local passwords", sub: "Generated strictly offline", icon: Lock, accent: "#0369A1" },
+                { title: "No tracking", sub: "Zero analytics or ad SDKs", icon: EyeOff, accent: "#0D9488" },
+                { title: "No cloud server", sub: "No backend saves your data", icon: CloudOff, accent: "#6366F1" },
+                { title: "No account", sub: "Open and use right away", icon: UserX, accent: "#16A34A" },
+                { title: "Local passwords", sub: "Generated strictly offline", icon: Lock, accent: "#0284C7" },
               ].map(({ title, sub, icon: Icon, accent }) => (
                 <Card key={title} padding="sm" className="space-y-2">
-                  <span
-                    className="flex h-7 w-7 items-center justify-start"
-                    style={{ color: accent }}
-                  >
+                  <span className="flex h-7 w-7 items-center justify-start" style={{ color: accent }}>
                     <Icon className="h-[22px] w-[22px]" strokeWidth={2.05} aria-hidden="true" />
                   </span>
                   <div>
@@ -75,18 +172,12 @@ export function TrustPageView({ pageId, onBack }: TrustPageViewProps) {
 
               <div className="space-y-2 border-t pt-2.5 text-xs" style={{ borderColor: "var(--pg-border)" }}>
                 <div className="font-semibold" style={{ color: "var(--pg-text-secondary)" }}>
-                  Only if you switch online checks on:
+                  Only if you switch Password breach check on:
                 </div>
-                {[
-                  { label: "URL lookup", detail: "Website domain only" },
-                  { label: "File hash", detail: "SHA-256 code only, never files" },
-                  { label: "Breach check", detail: "First 5 scrambled chars only" },
-                ].map((row) => (
-                  <div key={row.label} className="flex items-center justify-between gap-2">
-                    <span className="font-semibold">{row.label}</span>
-                    <span style={{ color: "var(--pg-text-muted)" }}>{row.detail}</span>
-                  </div>
-                ))}
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-semibold">Breach check</span>
+                  <span style={{ color: "var(--pg-text-muted)" }}>First 5 scrambled chars only</span>
+                </div>
               </div>
             </Card>
 
@@ -94,7 +185,7 @@ export function TrustPageView({ pageId, onBack }: TrustPageViewProps) {
               <div className="text-sm font-semibold">Saved on this phone</div>
               <p className="text-xs leading-relaxed" style={{ color: "var(--pg-text-muted)" }}>
                 Check history, account checklist progress, and your theme or toggle choices stay
-                strictly in local app storage.
+                strictly in local SQLite storage inside this app.
               </p>
             </Card>
           </>
@@ -117,7 +208,7 @@ export function TrustPageView({ pageId, onBack }: TrustPageViewProps) {
                 { title: "Inspects files & photo metadata", sub: "Checks APKs and strips GPS on-device" },
                 { title: "Generates passwords locally", sub: "Uses Android secure random generator offline" },
                 { title: "Cleans & hides private details", sub: "Strips trackers, redacts text, watermarks IDs" },
-                { title: "Guides calm recovery steps", sub: "Practical playbook if you tapped a scam" },
+                { title: "Guides calm recovery steps", sub: "Practical 8-scenario playbook if you tapped a scam" },
               ].map((row) => (
                 <div
                   key={row.title}
@@ -151,7 +242,7 @@ export function TrustPageView({ pageId, onBack }: TrustPageViewProps) {
               {[
                 { title: "Does not track you or show ads", sub: "No analytics, telemetry, or hidden uploads" },
                 { title: "Does not save data on any server", sub: "No cloud backups, accounts, or sync" },
-                { title: "Does not upload your files or photos", sub: "Even optional checks never send raw files" },
+                { title: "Does not upload your files or photos", sub: "All file and photo checks stay strictly local" },
                 { title: "Does not replace OS updates", sub: "Keep Android Play Protect & patches current" },
                 { title: "Does not guarantee 100% detection", sub: "Always confirm urgent requests with your bank" },
               ].map((row) => (
@@ -190,25 +281,25 @@ export function TrustPageView({ pageId, onBack }: TrustPageViewProps) {
                 title: "Password generator (100% local)",
                 body: "Uses your phone's built-in secure randomness (CSPRNG). Passwords are never saved, logged, or sent anywhere.",
                 icon: KeyRound,
-                accent: "#15803D",
+                accent: "#16A34A",
               },
               {
                 title: "Links, lookalikes & messages",
-                body: "Compares text against offline rules for tracking tags, fake lookalike characters, and common scam phrases.",
+                body: "Compares text against offline rules for redirect wrappers, tracking tags, fake lookalike characters, and common scam phrases.",
                 icon: Link2,
-                accent: "#0F766E",
+                accent: "#0D9488",
               },
               {
                 title: "Files, hashes & photo metadata",
-                body: "Reads file type, SHA-256 fingerprint, APK permissions, and GPS tags directly in local memory.",
+                body: "Reads real file headers, SHA-256 fingerprints, APK permissions, and EXIF GPS tags directly in local memory.",
                 icon: FileCheck2,
-                accent: "#0369A1",
+                accent: "#0284C7",
               },
               {
-                title: "Optional online checks (opt-in)",
-                body: "Off by default. If turned on, only the minimum info is checked online: domain, SHA-256 hash, or 5-char breach prefix.",
+                title: "Optional breach check (opt-in)",
+                body: "Off by default. If turned on, only the first 5 characters of a local SHA-1 hash are checked with padding enabled.",
                 icon: ShieldAlert,
-                accent: "#B45309",
+                accent: "#D97706",
               },
             ].map(({ title, body, icon: Icon, accent }) => (
               <Card key={title} className="flex items-start gap-3">
@@ -241,6 +332,44 @@ export function TrustPageView({ pageId, onBack }: TrustPageViewProps) {
           </>
         )}
 
+        {pageId === "open-source" && (
+          <>
+            <ExplainerBox text="PocketGuard is built with audited, open-source components so anyone can inspect how every check works." />
+
+            <Card className="divide-y !py-1" style={{ borderColor: "var(--pg-border)" }}>
+              {[
+                { name: "Tauri v2 & Rust", license: "MIT / Apache-2.0", role: "Secure native app shell and offline Rust engines" },
+                { name: "React 19 & Tailwind CSS", license: "MIT", role: "Clean responsive mobile interface" },
+                { name: "Lucide Icons", license: "ISC", role: "Consistent outline icon set" },
+                { name: "SQLite (rusqlite)", license: "Public Domain / MIT", role: "Local-only check history and settings storage" },
+                { name: "little_exif & zip", license: "MIT", role: "Pure-Rust EXIF stripping and safe APK inspection" },
+                { name: "Have I Been Pwned API", license: "CC BY 4.0", role: "Optional opt-in k-anonymity password breach range lookup" },
+              ].map((lib) => (
+                <div key={lib.name} className="flex items-start gap-3 py-3" style={{ borderColor: "var(--pg-border)" }}>
+                  <Code2
+                    size={18}
+                    strokeWidth={2}
+                    className="mt-0.5 shrink-0"
+                    style={{ color: "var(--pg-accent)" }}
+                    aria-hidden="true"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[13.5px] font-semibold">{lib.name}</span>
+                      <span className="text-[11px] font-medium" style={{ color: "var(--pg-text-muted)" }}>
+                        {lib.license}
+                      </span>
+                    </div>
+                    <p className="mt-0.5 text-xs" style={{ color: "var(--pg-text-muted)" }}>
+                      {lib.role}
+                    </p>
+                  </div>
+                </div>
+              ))}
+            </Card>
+          </>
+        )}
+
         {pageId === "terms" && (
           <>
             <ExplainerBox text="Plain-English terms with no sneaky legal traps. By using PocketGuard, you agree to the simple points below." />
@@ -258,8 +387,8 @@ export function TrustPageView({ pageId, onBack }: TrustPageViewProps) {
               },
               {
                 num: 3,
-                title: "Optional online lookups",
-                body: "If you switch on online checks, requests go directly to the lookup service over HTTPS. They stay off unless you enable them.",
+                title: "Optional online lookup",
+                body: "If you switch on Password breach check, only the first 5 characters of a local hash are sent over HTTPS. It stays off unless you enable it.",
               },
               {
                 num: 4,
@@ -296,7 +425,7 @@ export function TrustPageView({ pageId, onBack }: TrustPageViewProps) {
               }}
             >
               <div className="font-semibold" style={{ color: "var(--pg-text-secondary)" }}>
-                Last updated: December 2026
+                Last updated: January 2027
               </div>
               <div className="mt-0.5" style={{ color: "var(--pg-accent)" }}>
                 Developer: github.com/Nadzz677

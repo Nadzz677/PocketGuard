@@ -24,18 +24,19 @@ describe("PocketGuard App Shell", () => {
     expect(screen.queryByText("System updates")).not.toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Settings" }));
-    expect(screen.getByRole("switch", { name: "URL lookup" })).toHaveAttribute(
-      "aria-checked",
-      "false"
-    );
-    expect(screen.getByRole("switch", { name: "File hash lookup" })).toHaveAttribute(
-      "aria-checked",
-      "false"
-    );
     expect(screen.getByRole("switch", { name: "Password breach check" })).toHaveAttribute(
       "aria-checked",
       "false"
     );
+    expect(screen.getByRole("switch", { name: "App lock" })).toHaveAttribute(
+      "aria-checked",
+      "false"
+    );
+    expect(screen.getByRole("switch", { name: "Hide app preview & screenshots" })).toHaveAttribute(
+      "aria-checked",
+      "false"
+    );
+    expect(screen.queryByText("Private on your phone")).not.toBeInTheDocument();
   });
 
   it("opens Leave PocketGuard? confirmation when back event fires on a root tab", async () => {
