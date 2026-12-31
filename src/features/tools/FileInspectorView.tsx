@@ -182,13 +182,10 @@ export function FileInspectorView({ onBack, onHistoryUpdated }: FileInspectorVie
             }}
           >
             <div
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl"
-              style={{
-                backgroundColor: "var(--pg-accent-soft)",
-                color: "var(--pg-accent)",
-              }}
+              className="flex h-8 w-8 shrink-0 items-center justify-center"
+              style={{ color: "var(--pg-accent)" }}
             >
-              <Upload size={20} strokeWidth={1.75} />
+              <Upload size={22} strokeWidth={2.05} />
             </div>
             <div className="min-w-0 flex-1">
               <div className="text-sm font-semibold">
@@ -457,13 +454,10 @@ export function FileInspectorView({ onBack, onHistoryUpdated }: FileInspectorVie
                 ) : (
                   <Card className="flex items-center gap-3">
                     <div
-                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
-                      style={{
-                        backgroundColor: "var(--pg-accent-soft)",
-                        color: "var(--pg-accent)",
-                      }}
+                      className="flex h-8 w-8 shrink-0 items-center justify-center"
+                      style={{ color: "var(--pg-accent)" }}
                     >
-                      <ImageIcon size={20} strokeWidth={1.75} />
+                      <ImageIcon size={22} strokeWidth={2.05} />
                     </div>
                     <p className="text-xs leading-relaxed" style={{ color: "var(--pg-text-muted)" }}>
                       Photo EXIF metadata applies to JPEG, PNG, and WebP images. Switch to Permissions or SHA-256 to inspect this {inspection.detectedType.toLowerCase()}.
@@ -515,13 +509,10 @@ export function FileInspectorView({ onBack, onHistoryUpdated }: FileInspectorVie
                 ) : (
                   <div className="flex items-center gap-3">
                     <div
-                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
-                      style={{
-                        backgroundColor: "var(--pg-accent-soft)",
-                        color: "var(--pg-accent)",
-                      }}
+                      className="flex h-8 w-8 shrink-0 items-center justify-center"
+                      style={{ color: "var(--pg-accent)" }}
                     >
-                      <FileSearch size={20} strokeWidth={1.75} />
+                      <FileSearch size={22} strokeWidth={2.05} />
                     </div>
                     <p className="text-xs leading-relaxed" style={{ color: "var(--pg-text-muted)" }}>
                       Permission scanning applies to Android APK installer files. Select any .apk file to review its requested permissions before installing.

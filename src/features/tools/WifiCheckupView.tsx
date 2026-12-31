@@ -113,16 +113,15 @@ export function WifiCheckupView({
               <Card key={item.id} className="space-y-2">
                 <div className="flex items-start gap-3">
                   <div
-                    className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl"
+                    className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center"
                     style={{
-                      backgroundColor: passed ? "var(--pg-safe-bg)" : "var(--pg-careful-bg)",
                       color: passed ? "var(--pg-safe-fg)" : "var(--pg-careful-fg)",
                     }}
                   >
                     {passed ? (
-                      <CheckCircle2 size={18} strokeWidth={1.75} />
+                      <CheckCircle2 size={20} strokeWidth={2.05} />
                     ) : (
-                      <AlertTriangle size={18} strokeWidth={1.75} />
+                      <AlertTriangle size={20} strokeWidth={2.05} />
                     )}
                   </div>
                   <div className="min-w-0 flex-1">

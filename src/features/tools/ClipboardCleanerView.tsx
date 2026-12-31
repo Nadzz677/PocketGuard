@@ -70,17 +70,15 @@ export function ClipboardCleanerView({
 
         <Card className="flex items-center gap-3.5">
           <div
-            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl"
+            className="flex h-8 w-8 shrink-0 items-center justify-center"
             style={{
-              backgroundColor:
-                status === "cleaned" ? "var(--pg-safe-bg)" : "rgba(190, 18, 60, 0.12)",
-              color: status === "cleaned" ? "var(--pg-safe-fg)" : "#BE123C",
+              color: status === "cleaned" ? "var(--pg-safe-fg)" : "#E11D48",
             }}
           >
             {status === "cleaned" ? (
-              <CheckCircle2 size={24} strokeWidth={1.75} />
+              <CheckCircle2 size={24} strokeWidth={2.05} />
             ) : (
-              <ClipboardX size={24} strokeWidth={1.75} />
+              <ClipboardX size={24} strokeWidth={2.05} />
             )}
           </div>
           <div className="min-w-0 flex-1">

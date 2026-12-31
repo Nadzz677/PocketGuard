@@ -26,10 +26,10 @@ const CORE_TILES: Array<{
   icon: typeof Link2;
   accent: string;
 }> = [
-  { id: "link-cleaner", label: "Check link", icon: Link2, accent: "#0F766E" },
-  { id: "file-inspector", label: "File & photo", icon: FileImage, accent: "#0369A1" },
-  { id: "message-scam", label: "Message scam", icon: MessageSquareWarning, accent: "#B45309" },
-  { id: "wifi-checkup", label: "Wi-Fi check", icon: Wifi, accent: "#15803D" },
+  { id: "link-cleaner", label: "Check link", icon: Link2, accent: "#0D9488" },
+  { id: "file-inspector", label: "File & photo", icon: FileImage, accent: "#0284C7" },
+  { id: "message-scam", label: "Message scam", icon: MessageSquareWarning, accent: "#D97706" },
+  { id: "wifi-checkup", label: "Wi-Fi check", icon: Wifi, accent: "#16A34A" },
 ];
 
 export function formatRelativeTime(createdAt: string): string {
@@ -129,13 +129,10 @@ export function HomeScreen({
             className="pg-card flex min-h-[104px] flex-col items-start justify-between p-4 text-left transition-transform active:scale-[0.98]"
           >
             <span
-              className="pg-icon-box"
-              style={{
-                color: accent,
-                backgroundColor: `color-mix(in srgb, ${accent} 13%, transparent)`,
-              }}
+              className="flex h-8 w-8 items-center justify-start"
+              style={{ color: accent }}
             >
-              <Icon className="h-6 w-6" strokeWidth={1.75} aria-hidden="true" />
+              <Icon className="h-[25px] w-[25px]" strokeWidth={2.05} aria-hidden="true" />
             </span>
             <span className="text-[15px] font-semibold">{label}</span>
           </button>

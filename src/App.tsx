@@ -61,6 +61,7 @@ export function App() {
   const [enteringFromTour, setEnteringFromTour] = useState(false);
   const [verdictData, setVerdictData] = useState<VerdictSheetData | null>(null);
   const [prefillLookalike, setPrefillLookalike] = useState<string | undefined>(undefined);
+  const themeInitializedRef = useRef(false);
   const scrollPositionsRef = useRef<Record<NavTab, number>>({
     home: 0,
     tools: 0,
@@ -208,11 +209,17 @@ export function App() {
   }, [refreshCheckup]);
 
   useEffect(() => {
-    if (route.kind === "onboarding") {
-      applyTheme("light");
-    } else {
-      applyTheme(settings.theme);
+    const mode = route.kind === "onboarding" ? "light" : settings.theme;
+    applyTheme(mode, { animate: themeInitializedRef.current });
+    themeInitializedRef.current = true;
+
+    if (mode !== "system" || typeof window === "undefined" || typeof window.matchMedia !== "function") {
+      return;
     }
+    const mq = window.matchMedia("(prefers-color-scheme: dark)");
+    const onChange = () => applyTheme("system", { animate: true });
+    mq.addEventListener?.("change", onChange);
+    return () => mq.removeEventListener?.("change", onChange);
   }, [settings.theme, route.kind]);
 
   useEffect(() => {
@@ -291,6 +298,12 @@ export function App() {
 
   return (
     <div className="min-h-screen">
+      {route.kind !== "scan" && (
+        <div
+          aria-hidden="true"
+          className="pg-status-scrim pointer-events-none fixed inset-x-0 top-0 z-20"
+        />
+      )}
       <main
         key={routeKey}
         className={enteringFromTour && routeKey === "tab-home" ? "pg-home-zoom-in" : "pg-page-enter"}

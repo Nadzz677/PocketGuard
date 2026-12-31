@@ -194,5 +194,10 @@ class MainActivity : TauriActivity() {
     fun setTorch(enabled: Boolean): Boolean {
       return PocketGuardBridge.setTorchMode(activity, enabled)
     }
+
+    @JavascriptInterface
+    fun setSystemBars(isDark: Boolean) {
+      PocketGuardBridge.syncSystemBars(activity, isDark)
+    }
   }
 }

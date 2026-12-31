@@ -61,13 +61,12 @@ export function PasswordBreachView({
           <Card className="space-y-2.5">
             <div className="flex items-center gap-2.5">
               <div
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
+                className="flex h-8 w-8 shrink-0 items-center justify-center"
                 style={{
-                  backgroundColor: "var(--pg-careful-bg)",
                   color: "var(--pg-careful-fg)",
                 }}
               >
-                <Lock size={20} strokeWidth={1.75} />
+                <Lock size={22} strokeWidth={2.05} />
               </div>
               <div>
                 <div className="text-sm font-bold">Offline by default</div>

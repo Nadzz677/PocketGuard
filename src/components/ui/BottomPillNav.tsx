@@ -50,7 +50,7 @@ export function BottomPillNav({ activeTab, onSelectTab, onScan }: BottomPillNavP
   return (
     <nav
       aria-label="Main navigation"
-      className="pg-safe-nav-bottom pointer-events-none fixed inset-x-0 bottom-0 z-30 flex justify-center px-4 pt-2"
+      className="pg-safe-nav-bottom pointer-events-none fixed inset-x-0 bottom-0 z-30 flex justify-center px-4"
     >
       <div
         className="pointer-events-auto relative flex h-[66px] w-full max-w-[358px] items-center rounded-[33px] px-2 backdrop-blur-md transition-colors duration-250"

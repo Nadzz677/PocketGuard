@@ -65,16 +65,15 @@ export function PrivateDnsView({ onBack }: PrivateDnsViewProps) {
 
         <Card className="flex items-center gap-3.5">
           <div
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl"
+            className="flex h-8 w-8 shrink-0 items-center justify-center"
             style={{
-              backgroundColor: dnsActive ? "var(--pg-safe-bg)" : "var(--pg-careful-bg)",
               color: dnsActive ? "var(--pg-safe-fg)" : "var(--pg-careful-fg)",
             }}
           >
             {dnsActive ? (
-              <ShieldCheck size={22} strokeWidth={1.75} />
+              <ShieldCheck size={24} strokeWidth={2.05} />
             ) : (
-              <GlobeLock size={22} strokeWidth={1.75} />
+              <GlobeLock size={24} strokeWidth={2.05} />
             )}
           </div>
           <div className="min-w-0 flex-1">

@@ -46,13 +46,10 @@ export function TrustPageView({ pageId, onBack }: TrustPageViewProps) {
               ].map(({ title, sub, icon: Icon, accent }) => (
                 <Card key={title} padding="sm" className="space-y-2">
                   <span
-                    className="pg-icon-box !h-9 !w-9 !rounded-[10px]"
-                    style={{
-                      color: accent,
-                      backgroundColor: `color-mix(in srgb, ${accent} 13%, transparent)`,
-                    }}
+                    className="flex h-7 w-7 items-center justify-start"
+                    style={{ color: accent }}
                   >
-                    <Icon className="h-[18px] w-[18px]" strokeWidth={1.75} aria-hidden="true" />
+                    <Icon className="h-[22px] w-[22px]" strokeWidth={2.05} aria-hidden="true" />
                   </span>
                   <div>
                     <div className="text-[13.5px] font-semibold">{title}</div>
@@ -216,13 +213,10 @@ export function TrustPageView({ pageId, onBack }: TrustPageViewProps) {
             ].map(({ title, body, icon: Icon, accent }) => (
               <Card key={title} className="flex items-start gap-3">
                 <span
-                  className="pg-icon-box"
-                  style={{
-                    color: accent,
-                    backgroundColor: `color-mix(in srgb, ${accent} 13%, transparent)`,
-                  }}
+                  className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center"
+                  style={{ color: accent }}
                 >
-                  <Icon className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
+                  <Icon className="h-[22px] w-[22px]" strokeWidth={2.05} aria-hidden="true" />
                 </span>
                 <div className="min-w-0">
                   <div className="text-sm font-semibold">{title}</div>

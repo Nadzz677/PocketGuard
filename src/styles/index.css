@@ -8,7 +8,8 @@
     min-height: 100%;
     margin: 0;
     padding: 0;
-    background: var(--pg-canvas-gradient);
+    background-color: var(--pg-canvas);
+    background-image: var(--pg-canvas-gradient);
     background-attachment: fixed;
     color: var(--pg-text);
     overscroll-behavior: none;
@@ -16,9 +17,6 @@
     font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     -webkit-font-smoothing: antialiased;
     -webkit-tap-highlight-color: transparent;
-    transition:
-      background-color 260ms ease,
-      color 260ms ease;
   }
 
   button,
@@ -27,6 +25,19 @@
   textarea {
     font-family: inherit;
   }
+}
+
+/* Whole-page atomic cross-fade when switching themes */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 240ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+:root[data-theme-switching="true"] *,
+:root[data-theme-switching="true"] *::before,
+:root[data-theme-switching="true"] *::after {
+  transition: none !important;
 }
 
 /* Transparent WebView while Android windowed QR camera is active */
@@ -38,24 +49,25 @@ html.pg-scanner-active #root {
 
 /* Force light variables on Welcome Tour even when app is in Dark theme */
 .pg-force-light {
-  --pg-canvas: #f2f4f3;
-  --pg-canvas-gradient: linear-gradient(155deg, #e8f2ef 0%, #f4f7f5 45%, #edf3f1 100%);
+  --pg-canvas: #f3f5f4;
+  --pg-canvas-gradient: linear-gradient(165deg, #eef3f1 0%, #f5f7f6 52%, #f1f4f2 100%);
   --pg-surface: #ffffff;
-  --pg-surface-muted: #f3f7f5;
-  --pg-border: #e5ebe7;
-  --pg-input-border: #c7d3cc;
-  --pg-text: #18201e;
-  --pg-text-secondary: #5b6b64;
-  --pg-text-muted: #6b7875;
-  --pg-charcoal: #18201e;
-  --pg-btn-primary-bg: #18201e;
+  --pg-surface-muted: #f2f5f3;
+  --pg-border: rgba(24, 32, 30, 0.08);
+  --pg-input-border: rgba(24, 32, 30, 0.14);
+  --pg-text: #141a18;
+  --pg-text-secondary: #4e5d57;
+  --pg-text-muted: #687670;
+  --pg-charcoal: #161d1b;
+  --pg-btn-primary-bg: #161d1b;
   --pg-btn-primary-fg: #ffffff;
-  --pg-pill-active-bg: #18201e;
+  --pg-pill-active-bg: #161d1b;
   --pg-pill-active-fg: #ffffff;
   --pg-accent: #0f766e;
-  --pg-accent-soft: #e6f2f0;
-  --pg-accent-border: #cee2de;
-  background: var(--pg-canvas-gradient);
+  --pg-accent-soft: #eaf2f0;
+  --pg-accent-border: rgba(15, 118, 110, 0.18);
+  background-color: var(--pg-canvas);
+  background-image: var(--pg-canvas-gradient);
   color: var(--pg-text);
 }
 
@@ -65,60 +77,50 @@ html.pg-scanner-active #root {
 }
 
 .pg-safe-bottom-scroll {
-  padding-bottom: calc(var(--pg-inset-bottom, env(safe-area-inset-bottom, 0px)) + 124px);
+  padding-bottom: calc(var(--pg-inset-bottom, env(safe-area-inset-bottom, 0px)) + 108px);
 }
 
+/* Lowered floating bottom navigation dock closer to the gesture area */
 .pg-safe-nav-bottom {
-  padding-bottom: calc(var(--pg-inset-bottom, env(safe-area-inset-bottom, 0px)) + 16px);
+  padding-bottom: calc(var(--pg-inset-bottom, env(safe-area-inset-bottom, 0px)) + 4px);
+}
+
+/* Soft top status-bar scrim so scrolled text stays clear of clock & battery */
+.pg-status-scrim {
+  height: calc(var(--pg-inset-top, env(safe-area-inset-top, 0px)) + 14px);
+  background: linear-gradient(to bottom, var(--pg-canvas) 45%, transparent 100%);
 }
 
 .pg-card {
   background-color: var(--pg-surface);
   border: 1px solid var(--pg-border);
-  border-radius: 20px;
+  border-radius: 18px;
   box-shadow: var(--pg-shadow-card);
-  transition:
-    background-color 260ms ease,
-    border-color 260ms ease,
-    color 260ms ease,
-    box-shadow 260ms ease,
-    transform 140ms ease;
+  transition: transform 140ms ease;
 }
 
 .pg-input-well {
   background-color: var(--pg-surface-muted);
   border: 1.25px solid var(--pg-input-border);
   border-radius: 12px;
-  transition:
-    background-color 260ms ease,
-    border-color 260ms ease,
-    color 260ms ease;
 }
 
 .pg-explainer {
-  background-color: var(--pg-accent-soft);
-  border: 1px solid var(--pg-accent-border);
-  border-radius: 20px;
-  color: var(--pg-accent-text);
-  transition:
-    background-color 260ms ease,
-    border-color 260ms ease,
-    color 260ms ease;
+  background-color: var(--pg-surface);
+  border: 1px solid var(--pg-border);
+  border-left: 3px solid var(--pg-accent);
+  border-radius: 16px;
+  color: var(--pg-text-secondary);
 }
 
 .pg-icon-box {
-  width: 40px;
-  height: 40px;
-  border-radius: 12px;
-  background-color: var(--pg-accent-soft);
+  width: 36px;
+  height: 36px;
   color: var(--pg-accent);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  transition:
-    background-color 260ms ease,
-    color 260ms ease;
 }
 
 .pg-btn-primary {
@@ -134,19 +136,7 @@ html.pg-scanner-active #root {
   padding: 0 20px;
   transition:
     opacity 140ms ease,
-    transform 140ms ease,
-    background-color 260ms ease,
-    color 260ms ease;
-}
-
-.pg-no-scrollbar {
-  scrollbar-width: none;
-  -ms-overflow-style: none;
-  -webkit-overflow-scrolling: touch;
-}
-
-.pg-no-scrollbar::-webkit-scrollbar {
-  display: none;
+    transform 140ms ease;
 }
 
 .pg-btn-primary:active {
@@ -169,15 +159,22 @@ html.pg-scanner-active #root {
   box-shadow: var(--pg-shadow-card);
   transition:
     opacity 140ms ease,
-    transform 140ms ease,
-    background-color 260ms ease,
-    border-color 260ms ease,
-    color 260ms ease;
+    transform 140ms ease;
 }
 
 .pg-btn-secondary:active {
   opacity: 0.9;
   transform: scale(0.985);
+}
+
+.pg-no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.pg-no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
 
 /* Smooth page, slide, zoom-out, modal, and floating orbit animations */

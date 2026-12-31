@@ -15,6 +15,7 @@ import android.net.NetworkCapabilities
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
+import androidx.core.view.WindowCompat
 import org.json.JSONArray
 import org.json.JSONObject
 import java.text.SimpleDateFormat
@@ -405,9 +406,13 @@ object PocketGuardBridge {
     /** Phase 5: BiometricPrompt app lock availability stub. */
     fun isAppLockSupported(): Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
 
-    /** Phase 5: Edge-to-edge system bar sync stub. */
-    fun syncSystemBars(@Suppress("UNUSED_PARAMETER") activity: Activity, @Suppress("UNUSED_PARAMETER") isDark: Boolean) {
-        // Implemented in Phase 5 with WindowInsetsControllerCompat
+    /** Sync Android status bar and navigation bar icon contrast with Light / Dark theme. */
+    fun syncSystemBars(activity: Activity, isDark: Boolean) {
+        activity.runOnUiThread {
+            val controller = WindowCompat.getInsetsController(activity.window, activity.window.decorView)
+            controller.isAppearanceLightStatusBars = !isDark
+            controller.isAppearanceLightNavigationBars = !isDark
+        }
     }
 
     /** Phase 5: Subtle tactile haptics stub. */

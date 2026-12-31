@@ -84,6 +84,7 @@ declare global {
       getSystemUpdates?: () => string;
       openSettings?: (target: string, packageName: string) => boolean;
       setTorch?: (enabled: boolean) => boolean;
+      setSystemBars?: (isDark: boolean) => void;
     };
   }
 }
@@ -556,6 +557,16 @@ export function setTorchNative(enabled: boolean): boolean {
     }
   }
   return false;
+}
+
+export function syncSystemBarsNative(isDark: boolean): void {
+  if (typeof window !== "undefined" && window.PocketGuardNative?.setSystemBars) {
+    try {
+      window.PocketGuardNative.setSystemBars(isDark);
+    } catch {
+      // ignore in non-native environments
+    }
+  }
 }
 
 export async function openExternalUrl(url: string): Promise<void> {

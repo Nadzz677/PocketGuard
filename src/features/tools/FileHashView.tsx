@@ -120,13 +120,10 @@ export function FileHashView({ onBack, onHistoryUpdated }: FileHashViewProps) {
             }}
           >
             <div
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl"
-              style={{
-                backgroundColor: "var(--pg-accent-soft)",
-                color: "var(--pg-accent)",
-              }}
+              className="flex h-8 w-8 shrink-0 items-center justify-center"
+              style={{ color: "var(--pg-accent)" }}
             >
-              {fileName ? <FileCheck2 size={20} strokeWidth={1.75} /> : <Upload size={20} strokeWidth={1.75} />}
+              {fileName ? <FileCheck2 size={22} strokeWidth={2.05} /> : <Upload size={22} strokeWidth={2.05} />}
             </div>
             <div className="min-w-0 flex-1">
               <div className="truncate text-sm font-semibold">

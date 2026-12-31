@@ -34,15 +34,12 @@ export function ToolsDirectory({ onOpenTool }: ToolsDirectoryProps) {
         onClick={() => onOpenTool(tool.id)}
         className="pg-card flex min-h-[68px] w-full items-center justify-between gap-3 px-4 py-3.5 text-left transition-transform active:scale-[0.99]"
       >
-        <div className="flex min-w-0 items-center gap-3">
+        <div className="flex min-w-0 items-center gap-3.5">
           <span
-            className="pg-icon-box"
-            style={{
-              color: tool.accent,
-              backgroundColor: `color-mix(in srgb, ${tool.accent} 13%, transparent)`,
-            }}
+            className="flex h-8 w-8 shrink-0 items-center justify-center"
+            style={{ color: tool.accent }}
           >
-            <Icon className="h-6 w-6" strokeWidth={1.75} aria-hidden="true" />
+            <Icon className="h-[23px] w-[23px]" strokeWidth={2.05} aria-hidden="true" />
           </span>
           <div className="min-w-0">
             <div className="truncate text-[14.5px] font-semibold">{tool.title}</div>
