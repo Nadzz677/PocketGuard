@@ -22,8 +22,8 @@ android {
         applicationId = "com.nadzz677.pocketguard"
         minSdk = 24
         targetSdk = 37
-        versionCode = tauriProperties.getProperty("tauri.android.versionCode", "1").toInt()
-        versionName = tauriProperties.getProperty("tauri.android.versionName", "1.0")
+        versionCode = tauriProperties.getProperty("tauri.android.versionCode", "1000000").toInt()
+        versionName = tauriProperties.getProperty("tauri.android.versionName", "1.0.0")
     }
     buildTypes {
         getByName("debug") {

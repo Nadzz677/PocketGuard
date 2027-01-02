@@ -1,6 +1,6 @@
 [package]
 name = "pocketguard"
-version = "0.1.0"
+version = "1.0.0"
 description = "PocketGuard: free, ad-free, local-first personal cybersecurity toolbox"
 authors = ["Nadzz677"]
 edition = "2021"

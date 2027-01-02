@@ -359,7 +359,7 @@ export function SettingsScreen({
       </section>
 
       <p className="pt-1 text-center text-xs" style={{ color: "var(--pg-text-muted)" }}>
-        PocketGuard v0.1.0 · Free & ad-free · Local-first
+        PocketGuard v1.0.0 · Free & ad-free · Local-first
       </p>
 
       <ConfirmDialog
